@@ -97,18 +97,22 @@ const characters = [
   ...killerPortraits.map(entry => character(entry, 'killer'))
 ];
 
-const item = (id, en, ru, category, file, description) => ({
-  id, name: ru, nameEn: en, displayName: `${ru} (${en})`, description,
-  image: file ? cdn(file) : '', category, source: 'https://dbd.source.gs/items/'
+// Only specific, named items with matching game artwork belong in the catalog.
+// Source is the committed community dataset; untranslated generic gear labels
+// are not presented as individual inventory items.
+const itemRows = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/items.json'), 'utf8'));
+const itemNames = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/loadout-translations.ru.json'), 'utf8'));
+const itemDescriptions = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/loadout-description-ru-raw.json'), 'utf8'));
+const itemCategories = {toolbox:'Ящики с инструментами',medkit:'Аптечки',map:'Карты',key:'Ключи',flashlight:'Фонарики','fog-vial':'Флаконы с туманом'};
+const items = itemRows.map(row => {
+  const en = row.name?.en || '', ru = itemNames[`item:${row.slug}`] || row.name?.ru || '';
+  const iconPath = `./assets/items/${path.basename(row.icon || '')}`;
+  if (!en || !ru || !fs.existsSync(path.join(ROOT, iconPath))) throw new Error(`Missing item name or icon: ${row.slug}`);
+  return {id:row.slug, name:ru, nameEn:en, displayName:`${ru} (${en})`,
+    description:String(itemDescriptions[`item:${row.slug}`] || ''), image:iconPath,
+    category:itemCategories[row.itemType] || 'Предметы', itemType:row.itemType,
+    source:'https://github.com/flexeykinDev/dbd-perk-randomizer', nameSource:'community'};
 });
-const items = [
-  item('med-kit','Med-Kit','Аптечка','Аптечки','medkit-001-212ff3.webp','Позволяет лечить себя и союзников, расходуя заряды.'),
-  item('toolbox','Toolbox','Ящик с инструментами','Ящики с инструментами','', 'Ускоряет ремонт генераторов и саботаж крюков.'),
-  item('flashlight','Flashlight','Фонарик','Фонари','', 'Может ослепить убийцу при точном наведении.'),
-  item('map','Map','Карта','Карты','', 'Помогает отслеживать объекты, раскрытые её эффектами.'),
-  item('key','Key','Ключ','Ключи','', 'Использует заряды для эффектов, зависящих от аддонов.'),
-  item('fog-vial','Fog Vial','Флакон с туманом','Флаконы с туманом','', 'Создаёт облако тумана, скрывающее действия выживших.')
-];
 const addon = (id, en, ru, category, file, description) => ({
   id, name: ru, nameEn: en, displayName: `${ru} (${en})`, description,
   image: cdn(file), category, source: 'https://dbd.source.gs'

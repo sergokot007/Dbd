@@ -55,6 +55,19 @@ for (const kind of ['characters', 'perks', 'items', 'addons', 'offerings']) {
     assert.ok(ruEn(record.displayName || ''), `${kind} fallback display for ${record.nameEn || record.id}`);
   }
 }
+// Verify every committed item against its source row rather than a generic
+// category label. This does not claim verification against game-client files.
+const sourceItems = readJson('data/items.json');
+const itemTranslations = readJson('data/loadout-translations.ru.json');
+assert.equal((fallback.items || []).length, sourceItems.length, 'one fallback card per item source');
+for (const source of sourceItems) {
+  const record = fallback.items.find(item => item.id === source.slug);
+  assert.ok(record, `fallback item ${source.slug}`);
+  assert.equal(record.nameEn, source.name.en, `English item name ${source.slug}`);
+  assert.equal(record.name, itemTranslations[`item:${source.slug}`] || source.name.ru, `Russian item name ${source.slug}`);
+  assert.equal(record.image, `./assets/items/${path.basename(source.icon)}`, `matching item icon ${source.slug}`);
+  assert.equal(window.dbdDisplayName(record, 'items'), record.displayName, `visible item title ${source.slug}`);
+}
 for (const [en] of Object.entries(parseObject(read('app.js'), 'BUILD_PERK_RU'))) {
   assert.ok(ruEn(window.dbdDisplayName(en, 'perk')), `curated perk ${en}`);
 }
