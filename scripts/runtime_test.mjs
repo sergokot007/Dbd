@@ -343,7 +343,22 @@ window.closeAllModals();
 await tick(50);
 click(el('[data-copy-build]'), 'copy build');
 await tick(30);
+const roster = await window.eval('localCatalog()');
+for (const [owner, names] of [['Sienna Shaw', ['Best Gift Ever','Shared Trauma',"Valkyrie's Rage"]], ['The Terrifier',['Funny Business','Kill Spree','Laughingstock']]]) {
+  assert.ok(roster.characters.some(c => c.nameEn === owner), `${owner} in offline roster`);
+  for (const name of names) {
+    const perk = roster.perks.find(p => p.nameEn === name);
+    assert.equal(perk?.owner, owner, `${name} owner`);
+    assert.match(perk?.image || '', /^\.\/assets\/chapter-terrifier\//, `${name} local icon`);
+    assert.ok(perk.description, `${name} description`);
+  }
+}
+const mergedRoster = window.eval(`mergeRosterCatalog([{id:'sienna',nameEn:'Sienna',description:'existing'}, {id:'extra',nameEn:'Extra Character'}], window.DBD_ROSTER_DATA.characters, 'character')`);
+assert.equal(mergedRoster.filter(c => c.nameEn === 'Sienna Shaw').length, 1, 'short owner alias merged');
+assert.ok(mergedRoster.some(c => c.id === 'extra'), 'unmatched full catalog retained');
 await openTab('tiers');
+await waitFor(() => document.querySelector('[data-tier-character="Sienna Shaw"]'), 'new survivor tier');
+assert.match(el('[data-tier-character="Sienna Shaw"]').textContent, /Не оценён/, 'new survivor is not given a fabricated grade');
 assert.ok(document.querySelectorAll('.tier-card').length > 10, 'tier cards');
 assertRuEn(el('.tier-character-link').textContent, 'tier character name');
 const tierPerkName = document.querySelector('.tier-perk');

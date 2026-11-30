@@ -114,6 +114,10 @@ for (const [key, value] of Object.entries(characterRuShort)) {
   characterRuShort[key] = russian;
   characterRuShort[norm(key)] = russian;
 }
+// The community title 'Неведомое' also belongs to The Unknown; use a
+// clearly labelled transliteration until the official Russian title is verified.
+characterRuShort.Terrifier = 'Террифаер';
+characterRuShort.terrifier = 'Террифаер';
 const sourceCharacters = readJson('characters.json');
 const sourcePerks = readJson('perks.json');
 const perkRuBySlug = readJson('translations.ru.json');
@@ -207,6 +211,9 @@ for (const [alias, en] of Object.entries(specialCanonical)) {
   if (characters.has(key)) addAlias(alias, key);
 }
 
+// Preserve full game names for the November 2026 chapter while resolving
+// the community dataset's shorter Sienna owner key.
+addCharacter('Sienna Shaw', 'Сиенна Шоу', 'survivor', ['Sienna', 'sienna-shaw']);
 for (const [short, ru] of Object.entries(characterRuShort)) {
   if (short.startsWith('_')) continue;
   let key = canonicalFromAlias(short) || (specialCanonical[norm(short)] ? norm(specialCanonical[norm(short)]) : '');

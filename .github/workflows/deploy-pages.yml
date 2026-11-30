@@ -26,6 +26,8 @@ jobs:
         run: node scripts/build_fallback_data.mjs
       - name: Regenerate the shared RU/EN name index
         run: node scripts/build_name_data.mjs
+      - name: Regenerate roster supplement
+        run: node scripts/build_roster_data.mjs
       - name: Validate RU/EN names and perk-owner aliases
         run: node scripts/validate_name_data.mjs
       - name: Validate all JavaScript syntax
