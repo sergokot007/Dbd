@@ -9,7 +9,7 @@ const TYPES={
 };
 const ALL_TABS=[...Object.keys(TYPES),'builds','mybuilds','tiers','favorites'];
 function tabFromHash(){const value=decodeURIComponent(location.hash.replace(/^#/,'')).trim();return ALL_TABS.includes(value)?value:'characters'}
-let tab=tabFromHash(),all=[],filter='Все',favorites=[],perkSide='all',buildSide='all';
+let tab=tabFromHash(),all=[],filter='Все',favorites=[],perkSide='all',buildSide='all',itemTypeFilter='all',itemRarityFilter='all',itemEventFilter='all';
 window.__dbdCurrentTab=tab;
 try{
  const saved=JSON.parse(localStorage.getItem('dbd-favorites')||'[]');
@@ -113,7 +113,7 @@ function mergeItemCatalog(published, bundled){
   if(index<0)return {...local};
   used.add(index);
   const remote=records[index];
-  return {...remote,...local,description:safeText(remote.description)||local.description||'',sourceImage:remote.image||''};
+  return {...remote,...local,rarity:local.rarity||remote.rarity||remote.quality||'',description:safeText(remote.description)||local.description||'',sourceImage:remote.image||''};
  });
  for(let i=0;i<records.length;i++)if(!used.has(i))result.push(records[i]);
  return result;
@@ -312,6 +312,25 @@ function renderBuilds() {
   return '<article class="build-card" data-build-role="'+b.side+'"><div class="build-head"><span class="build-tag">'+esc(b.tag)+'</span><h3>'+esc(b.title)+'</h3>'+buildRating(b.rating)+'<p>'+esc(b.desc)+'</p></div><div class="build-perks">'+perks+'</div><div class="build-foot"><span>4 ПЕРКА • '+(b.side==='killer'?'УБИЙЦА':'ВЫЖИВШИЙ')+'</span><button class="build-copy" data-copy-build="'+b.id+'">Скопировать названия</button></div></article>';
  }).join('') || '<div class="empty">По этому запросу сборок не найдено.</div>';
 }
+const ITEM_TYPES={toolbox:'Ящики с инструментами',medkit:'Аптечки',map:'Карты',key:'Ключи',flashlight:'Фонарики','fog-vial':'Флаконы с туманом',firecracker:'Петарды',unknown:'Другие / неизвестно'};
+const ITEM_RARITIES={common:'Обычный',uncommon:'Необычный',rare:'Редкий',very_rare:'Очень редкий',ultra_rare:'Ультраредкий',event:'Событийный',unknown:'Неизвестна'};
+function itemTypeOf(item){
+ const raw=norm([item.itemType,item.item_type,item.category,item.type].filter(Boolean).join(' '));
+ for(const [pattern,type] of [[/toolbox|инструмент|ящик/,'toolbox'],[/medkit|med-kit|аптеч/,'medkit'],[/flashlight|фонар/,'flashlight'],[/fog.?vial|флакон.*туман/,'fog-vial'],[/firecracker|петард|хлопуш/,'firecracker'],[/\bmap\b|карт/,'map'],[/\bkey\b|ключ/,'key']])if(pattern.test(raw))return type;
+ return 'unknown';
+}
+// These names identify historical event items, not whether an event is live.
+const ITEM_EVENT_ALIASES=new Set(['Маскарадный фонарик','Фонарик годовщины','Банкетный фонарик','Маскарадная аптечка','Аптечка годовщины','Банкетная аптечка','Юбилейный ящик с инструментами','Маскарадный ящик с инструментами','Банкетный ящик с инструментами','Китайская хлопушка','Новогодняя хлопушка','Хлопушка третьей годовщины','Masquerade Flashlight','Anniversary Flashlight','Banquet Flashlight','Masquerade Med-Kit','Anniversary Med-Kit','Banquet Med-Kit','Anniversary Toolbox','Masquerade Toolbox','Banquet Toolbox','Chinese Firecracker','Winter Party Starter','Third Year Party Starter'].map(translationKey));
+function knownEventItem(item){return !!item.event||[item.nameEn,item.name,item.id].filter(Boolean).some(x=>ITEM_EVENT_ALIASES.has(translationKey(x)))}
+function itemRarityOf(item){
+ if(knownEventItem(item))return 'event';
+ const value=norm(item.rarity||item.quality).trim().replace(/[ -]+/g,'_');
+ const aliases={common:'common',обычный:'common',uncommon:'uncommon',необычный:'uncommon',rare:'rare',редкий:'rare',very_rare:'very_rare',очень_редкий:'very_rare',ultra_rare:'ultra_rare',ultrarare:'ultra_rare',visceral:'ultra_rare',ультраредкий:'ultra_rare',event:'event',событийный:'event'};
+ return aliases[value]||'unknown';
+}
+function itemEventOf(item){return knownEventItem(item)||itemRarityOf(item)==='event'?'event':'unknown'}
+function itemAvailability(item){return itemEventOf(item)==='event'?'Событийный предмет'+(item.event?' • '+item.event:'')+'; текущая доступность не подтверждена.':'Текущая доступность не подтверждена.'}
+function itemSelect(id,label,value,options){return '<label class="item-filter"><span>'+label+'</span><select data-item-filter="'+id+'" aria-label="'+label+'">'+options.map(([key,text])=>'<option value="'+esc(key)+'"'+(key===value?' selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>'}
 function render(){
  if(tab==='maps'&&typeof window.renderMaps==='function'){window.renderMaps();return}
  if(tab==='mybuilds'&&typeof renderMyBuilds==='function'){renderMyBuilds();return}
@@ -327,16 +346,19 @@ function render(){
   const sides=[['all','Все перки'],['survivor','Перки выживших'],['killer','Перки убийц']];
   if(data.some(x=>perkRole(x)==='unknown'))sides.push(['unknown','Не определено']);
   $('#filters').innerHTML=sides.map(([value,label])=>'<button type="button" data-perk-side="'+value+'" class="'+(perkSide===value?'active':'')+'" aria-pressed="'+(perkSide===value)+'">'+label+'</button>').join('');
+ }else if(tab==='items'){
+  $('#filters').innerHTML=itemSelect('type','Тип предмета',itemTypeFilter,[['all','Все типы'],...Object.entries(ITEM_TYPES).filter(([key])=>data.some(x=>itemTypeOf(x)===key))])+itemSelect('rarity','Редкость',itemRarityFilter,[['all','Любая редкость'],...Object.entries(ITEM_RARITIES).filter(([key])=>data.some(x=>itemRarityOf(x)===key))])+itemSelect('event','Событие',itemEventFilter,[['all','Все предметы'],['event','Событийные'],['unknown','Событие не указано']])+'<span class="item-filter-note">Доступность в текущем событии не отслеживается автоматически.</span>';
  }else $('#filters').innerHTML=cats.length>2?cats.map(c=>'<button class="'+(filter===c?'active':'')+'" data-filter="'+esc(c)+'">'+esc(c)+'</button>').join(''):'';
- const shown=data.filter(x=>(tab==='perks'?(perkSide==='all'||perkRole(x)===perkSide):(filter==='Все'||category(x)===filter||norm(category(x)).includes(norm(filter))))&&(!q||norm([name(x),x.nameEn,x.englishName,desc(x),category(x),x.realm].join(' ')).includes(q)));
+ const shown=data.filter(x=>(tab==='perks'?(perkSide==='all'||perkRole(x)===perkSide):tab==='items'?((itemTypeFilter==='all'||itemTypeOf(x)===itemTypeFilter)&&(itemRarityFilter==='all'||itemRarityOf(x)===itemRarityFilter)&&(itemEventFilter==='all'||itemEventOf(x)===itemEventFilter)):(filter==='Все'||category(x)===filter||norm(category(x)).includes(norm(filter))))&&(!q||norm([name(x),x.nameEn,x.englishName,desc(x),category(x),x.realm].join(' ')).includes(q)));
  const missingItemImages=tab==='items'?shown.filter(item=>!image(item)).length:0;
  $('#notice').textContent=shown.length?'Найдено: '+shown.length+(tab==='items'?' • скины и косметика исключены'+(missingItemImages?' • для '+missingItemImages+' предметов иконки пока не подтверждены':''):''):'Ничего не найдено';
  $('#grid').innerHTML=shown.map(x=>{
   const key=recordKey(x),src=image(x),saved=favorites.some(f=>f&&f.key===key),sourceTab=x.__sourceTab||tab;
   const art=artTag(src,{className:'item-art-img',alt:'',fallback:fallbackArt(sourceTab),label:sourceTab==='characters'?'◈':'✣'});
   const perkLink=sourceTab==='perks'||tab==='perks';
+  const itemMeta=sourceTab==='items'?'<div class="item-meta"><span class="item-rarity rarity-'+itemRarityOf(x)+'">'+esc(ITEM_RARITIES[itemRarityOf(x)])+'</span>'+(itemEventOf(x)==='event'?'<span class="item-event">Событие'+(x.event?' · '+esc(x.event):'')+'</span>':'')+'</div><p class="item-availability">'+esc(itemAvailability(x))+'</p>':'';
   const title=perkLink?'<button class="catalog-perk-link" type="button" data-loadout-type="perk" data-loadout-name="'+esc(sharedEnglish(x,'perk')||x.nameEn||x.englishName||x.name_en||x.id||name(x))+'">'+esc(name(x))+'</button>':'<button class="item-name-link" type="button" data-item-detail="'+esc(key)+'">'+esc(name(x))+'</button>';
-  return '<article class="item'+(sourceTab==='characters'?' character-card':'')+'" data-item-detail="'+esc(key)+'" data-source-tab="'+esc(sourceTab)+'"'+(perkLink?' data-perk-role="'+perkRole(x)+'"':'')+' tabindex="0"><button class="art item-art-button" type="button" data-item-detail="'+esc(key)+'" aria-label="Подробнее: '+esc(name(x))+'">'+art+'</button><div class="itembody"><div class="kind">'+esc(category(x)||cfg.title||'DBD')+'</div><h3>'+title+'</h3><div class="cardbottom"><small>'+esc(x.realm||ownerDisplayName(x.characterName||x.character||x.owner)||x.nameEn||'DEAD BY DAYLIGHT')+'</small><button class="fav '+(saved?'saved':'')+'" data-fav="'+esc(key)+'" aria-pressed="'+(saved?'true':'false')+'" aria-label="'+(saved?'Убрать из избранного':'Добавить в избранное')+'">'+(saved?'♥':'♡')+'</button></div><button class="item-more" type="button" data-item-detail="'+esc(key)+'">Открыть описание и эффект ↗</button></div></article>';
+  return '<article class="item'+(sourceTab==='characters'?' character-card':'')+'" data-item-detail="'+esc(key)+'" data-source-tab="'+esc(sourceTab)+'"'+(perkLink?' data-perk-role="'+perkRole(x)+'"':'')+' tabindex="0"><button class="art item-art-button" type="button" data-item-detail="'+esc(key)+'" aria-label="Подробнее: '+esc(name(x))+'">'+art+'</button><div class="itembody"><div class="kind">'+esc(category(x)||cfg.title||'DBD')+'</div><h3>'+title+'</h3>'+itemMeta+'<div class="cardbottom"><small>'+esc(x.realm||ownerDisplayName(x.characterName||x.character||x.owner)||x.nameEn||'DEAD BY DAYLIGHT')+'</small><button class="fav '+(saved?'saved':'')+'" data-fav="'+esc(key)+'" aria-pressed="'+(saved?'true':'false')+'" aria-label="'+(saved?'Убрать из избранного':'Добавить в избранное')+'">'+(saved?'♥':'♡')+'</button></div><button class="item-more" type="button" data-item-detail="'+esc(key)+'">Открыть описание и эффект ↗</button></div></article>';
  }).join('')||'<div class="empty">В этой части Тумана пока пусто.</div>';
  document.querySelectorAll('.item[data-item-detail]').forEach(card=>card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();card.click()}}));
 }
@@ -363,7 +385,9 @@ function detailMarkup(item){
  ].map(([label,value])=>({label,value:detailValue(value)})).filter(x=>x.value);
  const fields=[
   ['Категория',item.type||item.category||item.itemType||item.item_type],
-  ['Редкость',item.rarity||item.quality],
+  ['Редкость',sourceTab==='items'?ITEM_RARITIES[itemRarityOf(item)]:(item.rarity||item.quality)],
+  ['Событие',sourceTab==='items'&&itemEventOf(item)==='event'?(item.event||'Событийный предмет'):''],
+  ['Доступность сейчас',sourceTab==='items'?itemAvailability(item):''],
   ['Персонаж / владелец',ownerDisplayName(item.characterName||item.character_name||item.owner||item.character)],
   ['Стоимость',item.price||item.cost],
   ['Источник',item.source||item.unlock||item.obtain||item.acquisition]
@@ -467,6 +491,14 @@ function handleGlobalClick(event){
  }
 }
 document.addEventListener('click',handleGlobalClick);
+document.addEventListener('change',event=>{
+ const control=event.target.closest('[data-item-filter]');
+ if(!control||tab!=='items')return;
+ if(control.dataset.itemFilter==='type')itemTypeFilter=control.value;
+ else if(control.dataset.itemFilter==='rarity')itemRarityFilter=control.value;
+ else if(control.dataset.itemFilter==='event')itemEventFilter=control.value;
+ render();
+});
 $('#search').addEventListener('input',()=>render());
 window.addEventListener('hashchange',()=>{const value=tabFromHash();if(value!==tab)switchTab(value,{history:false})});
 $('#refresh').addEventListener('click',()=>{

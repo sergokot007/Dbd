@@ -59,6 +59,7 @@ for (const kind of ['characters', 'perks', 'items', 'addons', 'offerings']) {
 // category label. This does not claim verification against game-client files.
 const sourceItems = readJson('data/items.json');
 const itemTranslations = readJson('data/loadout-translations.ru.json');
+const itemMetadata = readJson('data/item-metadata.json');
 assert.equal((fallback.items || []).length, sourceItems.length, 'one fallback card per item source');
 for (const source of sourceItems) {
   const record = fallback.items.find(item => item.id === source.slug);
@@ -66,6 +67,8 @@ for (const source of sourceItems) {
   assert.equal(record.nameEn, source.name.en, `English item name ${source.slug}`);
   assert.equal(record.name, itemTranslations[`item:${source.slug}`] || source.name.ru, `Russian item name ${source.slug}`);
   assert.equal(record.image, `./assets/items/${path.basename(source.icon)}`, `matching item icon ${source.slug}`);
+  assert.equal(record.rarity, itemMetadata[source.slug]?.rarity || '', `item rarity ${source.slug}`);
+  assert.equal(record.event, itemMetadata[source.slug]?.event || '', `item event ${source.slug}`);
   assert.equal(window.dbdDisplayName(record, 'items'), record.displayName, `visible item title ${source.slug}`);
 }
 for (const [en] of Object.entries(parseObject(read('app.js'), 'BUILD_PERK_RU'))) {

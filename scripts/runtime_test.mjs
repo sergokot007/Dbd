@@ -268,6 +268,34 @@ assert.equal(window.__dbdModalStack().length, 0, 'owner navigation can be closed
 await openTab('items');
 const itemRows = window.DBD_FALLBACK_CATALOG.items;
 assert.ok(itemRows.length >= 20, 'specific item catalog');
+function selectItemFilter(which, value) {
+  const select = el(`[data-item-filter="${which}"]`);
+  select.value = value;
+  select.dispatchEvent(new window.Event('change', { bubbles: true }));
+}
+assert.ok(el('[data-item-filter="type"]') && el('[data-item-filter="rarity"]') && el('[data-item-filter="event"]'), 'item filter controls');
+selectItemFilter('type', 'medkit');
+assert.ok(document.querySelector('#grid .item'), 'medkit filter has results');
+assert.ok([...document.querySelectorAll('#grid .kind')].every(x => x.textContent === 'Аптечки'), 'medkit type filter');
+selectItemFilter('rarity', 'uncommon');
+assert.ok(document.querySelector('[data-item-detail="items:first-aid-kit"]'), 'type and rarity filters combine');
+assert.equal(document.querySelector('[data-item-detail="items:flashlight"]'), null, 'type filter excludes flashlight');
+input('#search', 'First Aid');
+assert.equal(document.querySelectorAll('#grid .item').length, 1, 'search combines with filters');
+input('#search', '');
+selectItemFilter('type', 'all');
+selectItemFilter('rarity', 'all');
+selectItemFilter('event', 'event');
+assert.ok(document.querySelector('[data-item-detail="items:festive-toolbox"] .item-event'), 'event item is marked');
+assert.match(el('[data-item-detail="items:festive-toolbox"] .item-availability').textContent, /не подтверждена/, 'current event availability is not fabricated');
+assert.equal(document.querySelector('[data-item-detail="items:first-aid-kit"]'), null, 'event filter excludes regular item');
+selectItemFilter('event', 'unknown');
+assert.equal(document.querySelector('[data-item-detail="items:festive-toolbox"]'), null, 'no-event-label filter excludes event items');
+selectItemFilter('event', 'all');
+assert.match(el('[data-item-detail="items:first-aid-kit"] .item-rarity').textContent, /Необычный/, 'known rarity shown');
+assert.match(el('[data-item-detail="items:annotated-map"] .item-rarity').textContent, /Неизвестна/, 'unknown rarity stays unknown');
+assert.equal(window.eval(`itemEventOf({name:'Маскарадный фонарик'})`), 'event', 'full catalog event alias');
+assert.equal(window.eval(`itemTypeOf({category:'Хлопушки'})`), 'firecracker', 'full catalog firecracker type');
 for (const item of itemRows) {
   assert.match(item.image, /^\.\/assets\/items\/.+\.webp$/, `local image for ${item.nameEn}`);
   assertRuEn(item.displayName, `item ${item.nameEn}`);
@@ -282,6 +310,8 @@ assert.ok(merged.some(x => x.id === 'unmatched'), 'merge preserves unknown publi
 click(el('#grid .item[data-item-detail]'), 'item card');
 await waitFor(() => document.querySelector('#itemDetailModal.open'), 'item detail');
 assertRuEn(el('#itemDetailModal h2').textContent, 'item detail title');
+assert.match(el('#itemDetailModal').textContent, /Редкость/, 'item detail rarity');
+assert.match(el('#itemDetailModal').textContent, /Текущая доступность не подтверждена/, 'item detail availability');
 click(el('#itemDetailModal .detail-close'), 'item close');
 await tick(40);
 assert.equal(window.__dbdModalStack().length, 0);
