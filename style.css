@@ -378,3 +378,11 @@ img.build-perk-icon,.build-perk-icon.picture-fallback{display:block;width:100%;h
 .item-rarity,.item-event{font-size:10px;padding:3px 6px;border:1px solid #555;border-radius:3px;color:#dedbd5}
 .rarity-common{border-color:#877767}.rarity-uncommon{border-color:#d7ba68}.rarity-rare{border-color:#7aab81}.rarity-very_rare{border-color:#b785c7}.rarity-ultra_rare{border-color:#cf7f86}.rarity-event,.item-event{border-color:#d78b46;color:#f6c48f}
 .item .item-availability{font-size:10px;line-height:1.4;color:#aaa;max-height:none}
+
+/* Separate role and objective controls, with an accessible heading per group. */
+.build-filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.build-filter-label{font-size:10px;letter-spacing:2px;color:#c99194;margin-right:4px}
+.build-goal-heading{grid-column:1/-1;margin:18px 0 0;padding:12px 0 2px;border-top:1px solid #4a333a}
+.build-goal-heading span{font-size:10px;letter-spacing:2px;color:#c64a50}
+.build-goal-heading h3{font:700 26px 'Barlow Condensed',sans-serif;margin:5px 0}
+.build-goal-heading p{color:#aaa;font-size:12px;margin:0}

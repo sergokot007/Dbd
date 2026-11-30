@@ -9,7 +9,7 @@ const TYPES={
 };
 const ALL_TABS=[...Object.keys(TYPES),'builds','mybuilds','tiers','favorites'];
 function tabFromHash(){const value=decodeURIComponent(location.hash.replace(/^#/,'')).trim();return ALL_TABS.includes(value)?value:'characters'}
-let tab=tabFromHash(),all=[],filter='Все',favorites=[],perkSide='all',buildSide='all',itemTypeFilter='all',itemRarityFilter='all',itemEventFilter='all';
+let tab=tabFromHash(),all=[],filter='Все',favorites=[],perkSide='all',buildSide='all',buildGoal='all',itemTypeFilter='all',itemRarityFilter='all',itemEventFilter='all';
 window.__dbdCurrentTab=tab;
 try{
  const saved=JSON.parse(localStorage.getItem('dbd-favorites')||'[]');
@@ -200,20 +200,7 @@ async function load(){
 }
 
 
-const UNIVERSAL_BUILDS = [
-{id:"genrush",side:"survivor",rating:5,title:"Генераторный раш",tag:"GEN RUSH",desc:"Быстрый ремонт: поиск генераторов и ускорение совместной починки.",perks:["Déjà Vu","Prove Thyself","Stake Out","Hyperfocus"]},
-{id:"chase",side:"survivor",rating:5,title:"Побег от убийцы",tag:"CHASE",desc:"Для долгих погонь: информация о петлях, быстрые переходы и дополнительное время.",perks:["Windows of Opportunity","Lithe","Resilience","Off the Record"]},
-{id:"stealth",side:"survivor",rating:3,title:"Скрытность",tag:"STEALTH",desc:"Меньше шума и следов, проще скрыться и не выдать своё местоположение.",perks:["Distortion","Lightweight","Calm Spirit","Urban Evasion"]},
-{id:"healing",side:"survivor",rating:3,title:"Лечение и отхил",tag:"HEALING",desc:"Поиск раненых союзников, ускоренное лечение и возможность лечить себя.",perks:["Botany Knowledge","We'll Make It","Empathy","Self-Care"]},
-{id:"support",side:"survivor",rating:4,title:"Поддержка команды",tag:"TEAM SUPPORT",desc:"Безопасные спасения с крюка и помощь союзникам после спасения.",perks:["Kindred","We'll Make It","Borrowed Time","We're Gonna Live Forever"]},
-{id:"solo",side:"survivor",rating:5,title:"Универсальный соло-билд",tag:"SOLO QUEUE",desc:"Сборка для игры без связи: информация, генераторы и надёжный инструмент для погони.",perks:["Windows of Opportunity","Déjà Vu","Bond","Lithe"]},
-{id:"escape",side:"survivor",rating:4,title:"Выживание любой ценой",tag:"LAST SURVIVOR",desc:"Больше шансов пережить опасную ситуацию, скрыться после удара и дотянуть до выхода.",perks:["Adrenaline","Decisive Strike","Off the Record","Unbreakable"]},
-{id:"killer-slow",side:"killer",rating:5,title:"Контроль генераторов",tag:"GEN CONTROL",desc:"Замедление ремонта в начале матча и давление после повешений.",perks:["Corrupt Intervention","Pop Goes the Weasel","Grim Embrace","Scourge Hook: Pain Resonance"]},
-{id:"killer-info",side:"killer",rating:4,title:"Поиск выживших",tag:"INFORMATION",desc:"Информация в начале матча, после повешений и при проверке генераторов.",perks:["Lethal Pursuer","Barbecue & Chilli","Nowhere to Hide","I'm All Ears"]},
-{id:"killer-chase",side:"killer",rating:4,title:"Погоня и препятствия",tag:"CHASE",desc:"Работа с окнами и палетами для убийц, которым важны обычные атаки.",perks:["Bamboozle","Brutal Strength","Enduring","Spirit Fury"]},
-{id:"killer-pressure",side:"killer",rating:4,title:"Давление на команду",tag:"PRESSURE",desc:"Обнаружение ближайших выживших и контроль темпа ремонта.",perks:["Infectious Fright","Deadlock","Scourge Hook: Pain Resonance","Hex: No One Escapes Death"]},
-{id:"killer-free",side:"killer",rating:3,title:"Доступный старт",tag:"STARTER",desc:"Сборка из общих перков для начала игры без уникальных перков персонажей.",perks:["Bitter Murmur","Sloppy Butcher","Whispers","Spies from the Shadows"]}
-];
+const UNIVERSAL_BUILDS = window.DBD_BUILDS || [];
 let allPerks = [];
 const BUILD_PERK_RU={
  "Déjà Vu":"Дежавю","Prove Thyself":"Докажи свою состоятельность","Stake Out":"Наблюдение","Hyperfocus":"Гиперфокус",
@@ -314,18 +301,24 @@ function perkRole(item){
 function renderBuilds() {
  setGridLayout('build-grid');
  const q=norm($('#search').value.trim());
- const groups=UNIVERSAL_BUILDS.filter(b=>(buildSide==='all'||b.side===buildSide)&&norm(b.title+' '+b.tag+' '+b.desc+' '+b.perks.join(' ')).includes(q));
+ const available=UNIVERSAL_BUILDS.filter(b=>buildSide==='all'||b.side===buildSide);
+ const goals=[...new Map(available.map(b=>[b.side+':'+b.goal,b])).values()];
+ const groups=available.filter(b=>(buildGoal==='all'||b.side+':'+b.goal===buildGoal)&&norm(b.title+' '+b.tag+' '+b.goalLabel+' '+b.desc+' '+b.perks.join(' ')).includes(q));
  $('#sectionTitle').textContent='Готовые билды';
  $('#sectionLabel').textContent='SURVIVOR & KILLER BUILDS';
- $('#filters').innerHTML=[['all','Все билды'],['survivor','Выжившие'],['killer','Убийцы']].map(([value,label])=>'<button type="button" data-build-side="'+value+'" class="'+(buildSide===value?'active':'')+'" aria-pressed="'+(buildSide===value)+'">'+label+'</button>').join('')+'<span class="builds-hint">Оценки ориентировочные: сила зависит от ситуации и обновлений игры.</span>';
+ $('#filters').innerHTML='<div class="build-filter-row" aria-label="Сторона">'+[['all','Все билды'],['survivor','Выжившие'],['killer','Убийцы']].map(([value,label])=>'<button type="button" data-build-side="'+value+'" class="'+(buildSide===value?'active':'')+'" aria-pressed="'+(buildSide===value)+'">'+label+'</button>').join('')+'</div><div class="build-filter-row" aria-label="Цель сборки"><span class="build-filter-label">ЦЕЛЬ</span>'+[['all','Все цели'],...goals.map(b=>[b.side+':'+b.goal,(buildSide==='all'?(b.side==='killer'?'Убийца · ':'Выживший · '):'')+b.goalLabel])].map(([value,label])=>'<button type="button" data-build-goal="'+esc(value)+'" class="'+(buildGoal===value?'active':'')+'" aria-pressed="'+(buildGoal===value)+'">'+esc(label)+'</button>').join('')+'</div><span class="builds-hint">Оценка полезности от 1 до 5: 5 — очень полезный билд, 1 — почти бесполезный (таких нет в подборке). Оценки ориентировочные, не статистика побед; универсальные сборки гибче, но менее специализированы.</span>';
  $('#notice').textContent='Готовые сборки • '+groups.length;
+ let lastGroup='';
  $('#grid').innerHTML=groups.map(b=>{
+  const groupKey=b.side+':'+b.goal;
+  const heading=groupKey!==lastGroup?'<div class="build-goal-heading"><span>'+ (b.side==='killer'?'УБИЙЦЫ':'ВЫЖИВШИЕ') +'</span><h3>'+esc(b.goalLabel)+'</h3><p>'+esc(b.goalDescription)+'</p></div>':'';
+  lastGroup=groupKey;
   const perks=b.perks.map(wanted=>{
    const p=buildPerk(wanted),src=p?image(p):'',perkTitle=buildPerkRussianName(p,wanted),ownerLabel=p?(ownerDisplayName(buildPerkOwner(p))||'Игровой перк'):'Перк не найден в базе';
    const icon=artTag(src,{className:'build-perk-icon',alt:'',fallback:'./assets/ui/asset-fallback.webp',label:'✦'});
    return '<div class="build-perk"><div class="build-perk-icon">'+icon+'</div><div class="build-perk-info"><b><button type="button" class="build-perk-link" data-loadout-type="perk" data-loadout-name="'+esc(p?(p.nameEn||p.englishName||p.name_en||p.english_name||p.id||wanted):wanted)+'">'+esc(perkTitle)+'</button></b><small>'+esc(ownerLabel)+'</small></div>'+(p&&buildPerkIsPaid(p)?'<span class="auric-cell" title="Платный персонаж / лицензированный контент">◈</span>':'')+'</div>';
   }).join('');
-  return '<article class="build-card" data-build-role="'+b.side+'"><div class="build-head"><span class="build-tag">'+esc(b.tag)+'</span><h3>'+esc(b.title)+'</h3>'+buildRating(b.rating)+'<p>'+esc(b.desc)+'</p></div><div class="build-perks">'+perks+'</div><div class="build-foot"><span>4 ПЕРКА • '+(b.side==='killer'?'УБИЙЦА':'ВЫЖИВШИЙ')+'</span><button class="build-copy" data-copy-build="'+b.id+'">Скопировать названия</button></div></article>';
+  return heading+'<article class="build-card" data-build-goal-card="'+esc(groupKey)+'" data-build-role="'+b.side+'"><div class="build-head"><span class="build-tag">'+esc(b.tag)+'</span><h3>'+esc(b.title)+'</h3>'+buildRating(b.rating)+'<p>'+esc(b.desc)+'</p></div><div class="build-perks">'+perks+'</div><div class="build-foot"><span>4 ПЕРКА • '+(b.side==='killer'?'УБИЙЦА':'ВЫЖИВШИЙ')+'</span><button class="build-copy" data-copy-build="'+b.id+'">Скопировать названия</button></div></article>';
  }).join('') || '<div class="empty">По этому запросу сборок не найдено.</div>';
 }
 const ITEM_TYPES={toolbox:'Ящики с инструментами',medkit:'Аптечки',map:'Карты',key:'Ключи',flashlight:'Фонарики','fog-vial':'Флаконы с туманом',firecracker:'Петарды',unknown:'Другие / неизвестно'};
@@ -461,7 +454,9 @@ function handleGlobalClick(event){
  const perkSideButton=event.target.closest('[data-perk-side]');
  if(perkSideButton&&tab==='perks'){perkSide=perkSideButton.dataset.perkSide;render();return}
  const buildSideButton=event.target.closest('[data-build-side]');
- if(buildSideButton&&tab==='builds'){buildSide=buildSideButton.dataset.buildSide;renderBuilds();return}
+ if(buildSideButton&&tab==='builds'){buildSide=buildSideButton.dataset.buildSide;buildGoal='all';renderBuilds();return}
+ const buildGoalButton=event.target.closest('[data-build-goal]');
+ if(buildGoalButton&&tab==='builds'){buildGoal=buildGoalButton.dataset.buildGoal;renderBuilds();return}
  const fav=event.target.closest('[data-fav]');
  if(fav){
   event.preventDefault();event.stopPropagation();

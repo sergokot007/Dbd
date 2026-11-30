@@ -1,9 +1,9 @@
 /* Offline-first shell for the static DBD Fog Companion. */
-const CACHE='dbd-fog-v70';
+const CACHE='dbd-fog-v71';
 const CORE=[
  './','./index.html','./style.css','./manifest.webmanifest',
  './ui.js','./maps-data.js','./fallback-data.js','./names-data.js','./name-utils.js','./roster-data.js','./maps.js',
- './app.js','./character-details.js','./tier-list.js','./perk-build-links.js',
+ './builds-data.js','./app.js','./character-details.js','./tier-list.js','./perk-build-links.js',
  './my-builds.js','./perk-interactions.js',
  './assets/ui/hero-fog.webp','./assets/ui/map-fallback.webp','./assets/ui/asset-fallback.webp',
  './assets/icons/icon-192.png','./assets/icons/icon-512.png','./assets/icons/icon-maskable-512.png',

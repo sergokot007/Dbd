@@ -29,11 +29,12 @@
     const includes = list => list.some(p=>names.includes(key(p)) || names.some(n=>n && (n.includes(key(p)) || key(p).includes(n))));
     const rows = [];
     const add = (list,role) => (list || []).forEach(build=>{
-      if(includes(build.perks || [])) rows.push({title:build.title,role:role,goal:build.goal || build.desc || ""});
+      if(includes(build.perks || [])) rows.push({title:build.title,role:role,goal:build.goalLabel || build.goal || build.desc || ""});
     });
     if(typeof survivorBuilds !== "undefined") add(survivorBuilds,"Выживший");
     if(typeof killerBuilds !== "undefined") add(killerBuilds,"Убийца");
-    if(typeof UNIVERSAL_BUILDS !== "undefined") add(UNIVERSAL_BUILDS,"Универсальный билд");
+    if(typeof UNIVERSAL_BUILDS !== "undefined") add(UNIVERSAL_BUILDS.filter(b=>b.side==="survivor"),"Выживший");
+    if(typeof UNIVERSAL_BUILDS !== "undefined") add(UNIVERSAL_BUILDS.filter(b=>b.side==="killer"),"Убийца");
     const section = document.createElement("section");
     section.className = "perk-build-usage";
     section.innerHTML = '<div class="eyebrow">BUILD SYNERGY</div><h3>Билды с этим перком</h3>' +

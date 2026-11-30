@@ -323,6 +323,29 @@ assert.ok(document.querySelectorAll('#grid .build-card[data-build-role="survivor
 assert.ok(document.querySelectorAll('#grid .build-card[data-build-role="killer"]').length >= 4, 'killer builds');
 assert.equal(document.querySelectorAll('#grid .build-card:not(:has(.build-rating))').length, 0, 'every ready build has a rating');
 for (const rating of document.querySelectorAll('#grid .build-card .build-rating')) assert.match(rating.getAttribute('aria-label'), /[1-5] из 5/, 'accessible star rating');
+const builds = window.DBD_BUILDS;
+assert.equal(builds.length, 60, 'sixty curated builds');
+assert.equal(new Set(builds.map(b => b.id)).size, builds.length, 'unique build IDs');
+for (const b of builds) {
+  assert.ok(b.rating >= 2 && b.rating <= 5, `${b.id} has useful rating`);
+  assert.equal(new Set(b.perks).size, 4, `${b.id} has four distinct perks`);
+  for (const perk of b.perks) {
+    const result = window.eval(`buildPerk(${JSON.stringify(perk)})`);
+    assert.ok(result, `${b.id}: ${perk} exists in catalog`);
+    assert.equal(window.eval(`perkRole(buildPerk(${JSON.stringify(perk)}))`), b.side, `${b.id}: ${perk} matches role`);
+  }
+}
+for (const side of ['survivor','killer']) {
+  click(el(`[data-build-side="${side}"]`), `${side} objectives`);
+  const goals = [...document.querySelectorAll('[data-build-goal]')].filter(x => x.dataset.buildGoal !== 'all').map(x => x.dataset.buildGoal);
+  assert.equal(goals.length, 6, `${side} has six objectives`);
+  assert.ok(goals.includes(`${side}:universal`), `${side} has universal builds`);
+  for (const goal of goals) {
+    click(el(`[data-build-goal="${goal}"]`), goal);
+    assert.equal(document.querySelectorAll('#grid .build-card').length, 5, `${goal} has five builds`);
+    assert.equal(document.querySelectorAll(`#grid .build-card[data-build-goal-card="${goal}"]`).length, 5, `${goal} excludes other objectives`);
+  }
+}
 click(el('[data-build-side="killer"]'), 'killer build filter');
 assert.ok(document.querySelectorAll('#grid .build-card').length >= 4, 'killer build filter shows builds');
 assert.equal(document.querySelectorAll('#grid .build-card:not([data-build-role="killer"])').length, 0, 'killer filter excludes survivor builds');
