@@ -369,3 +369,12 @@ img.build-perk-icon,.build-perk-icon.picture-fallback{display:block;width:100%;h
 
 .build-rating{display:inline-block;color:#f1c46a;letter-spacing:.12em;font-weight:700;white-space:nowrap;margin:.35rem 0}
 .build-rating small{color:#d5c6ad;letter-spacing:normal;font-size:.8rem}
+
+.item-filter{display:flex;flex-direction:column;gap:5px;color:#bdb5b5;font-size:11px;min-width:170px}
+.item-filter select{background:#1a1a20;color:#eee;border:1px solid #49404a;border-radius:3px;padding:9px;font:inherit}
+.item-filter select:focus-visible{outline:2px solid #d58b8f;outline-offset:2px}
+.item-filter-note{align-self:end;color:#aaa;font-size:11px;line-height:1.5;max-width:300px}
+.item-meta{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.item-rarity,.item-event{font-size:10px;padding:3px 6px;border:1px solid #555;border-radius:3px;color:#dedbd5}
+.rarity-common{border-color:#877767}.rarity-uncommon{border-color:#d7ba68}.rarity-rare{border-color:#7aab81}.rarity-very_rare{border-color:#b785c7}.rarity-ultra_rare{border-color:#cf7f86}.rarity-event,.item-event{border-color:#d78b46;color:#f6c48f}
+.item .item-availability{font-size:10px;line-height:1.4;color:#aaa;max-height:none}

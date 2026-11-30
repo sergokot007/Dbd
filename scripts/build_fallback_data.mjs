@@ -102,6 +102,7 @@ const characters = [
 // are not presented as individual inventory items.
 const itemRows = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/items.json'), 'utf8'));
 const itemNames = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/loadout-translations.ru.json'), 'utf8'));
+const itemMetadata = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/item-metadata.json'), 'utf8'));
 const itemDescriptions = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/loadout-description-ru-raw.json'), 'utf8'));
 const itemCategories = {toolbox:'Ящики с инструментами',medkit:'Аптечки',map:'Карты',key:'Ключи',flashlight:'Фонарики','fog-vial':'Флаконы с туманом'};
 const items = itemRows.map(row => {
@@ -111,6 +112,7 @@ const items = itemRows.map(row => {
   return {id:row.slug, name:ru, nameEn:en, displayName:`${ru} (${en})`,
     description:String(itemDescriptions[`item:${row.slug}`] || ''), image:iconPath,
     category:itemCategories[row.itemType] || 'Предметы', itemType:row.itemType,
+    rarity:itemMetadata[row.slug]?.rarity || '', event:itemMetadata[row.slug]?.event || '',
     source:'https://github.com/flexeykinDev/dbd-perk-randomizer', nameSource:'community'};
 });
 const addon = (id, en, ru, category, file, description) => ({

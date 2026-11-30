@@ -1,0 +1,22 @@
+{
+  "_note": "Редкость: сопоставление игровых иконок с DBD-IconsJSON (набор 2025 года); события: Dead by Daylight Wiki. Это справочные данные, не статус события в реальном времени. Неизвестные значения не заполняются предположениями.",
+  "_sources": ["https://github.com/michaelexile/DBD-IconsJSON/blob/main/dbdItems.json", "https://deadbydaylight.wiki.gg/wiki/Items"],
+  "alex-s-toolbox": {"rarity": "very_rare"},
+  "all-hallows-eve-lunchbox": {"rarity": "event", "event": "Хеллоуин"},
+  "broken-key": {"rarity": "common"},
+  "camping-aid-kit": {"rarity": "common"},
+  "commodious-toolbox": {"rarity": "rare"},
+  "dull-key": {"rarity": "uncommon"},
+  "emergency-med-kit": {"rarity": "rare"},
+  "engineer-s-toolbox": {"rarity": "very_rare"},
+  "festive-toolbox": {"rarity": "event", "event": "Лунный Новый год"},
+  "first-aid-kit": {"rarity": "uncommon"},
+  "flashlight": {"rarity": "uncommon"},
+  "mechanic-s-toolbox": {"rarity": "rare"},
+  "ranger-med-kit": {"rarity": "very_rare"},
+  "sport-flashlight": {"rarity": "rare"},
+  "toolbox": {"rarity": "uncommon"},
+  "utility-flashlight": {"rarity": "very_rare"},
+  "will-o-wisp": {"rarity": "event", "event": "Хеллоуин"},
+  "worn-out-tools": {"rarity": "common"}
+}
