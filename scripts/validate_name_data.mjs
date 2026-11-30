@@ -58,9 +58,10 @@ for (const kind of ['characters', 'perks', 'items', 'addons', 'offerings']) {
 // Verify every committed item against its source row rather than a generic
 // category label. This does not claim verification against game-client files.
 const sourceItems = readJson('data/items.json');
+const wikiItems = readJson('data/wiki-items.json');
 const itemTranslations = readJson('data/loadout-translations.ru.json');
 const itemMetadata = readJson('data/item-metadata.json');
-assert.equal((fallback.items || []).length, sourceItems.length, 'one fallback card per item source');
+assert.equal((fallback.items || []).length, sourceItems.length + wikiItems.length, 'one fallback card per item source');
 for (const source of sourceItems) {
   const record = fallback.items.find(item => item.id === source.slug);
   assert.ok(record, `fallback item ${source.slug}`);
@@ -70,6 +71,15 @@ for (const source of sourceItems) {
   assert.equal(record.rarity, itemMetadata[source.slug]?.rarity || '', `item rarity ${source.slug}`);
   assert.equal(record.event, itemMetadata[source.slug]?.event || '', `item event ${source.slug}`);
   assert.equal(window.dbdDisplayName(record, 'items'), record.displayName, `visible item title ${source.slug}`);
+}
+for (const source of wikiItems) {
+  const record = fallback.items.find(item => item.id === source.slug);
+  assert.ok(record, `wiki item ${source.slug}`);
+  assert.equal(record.image, source.icon, `exact wiki-linked artwork ${source.slug}`);
+  assert.equal(record.nameEn, source.name.en, `wiki item title ${source.slug}`);
+  assert.equal(window.dbdDisplayName(record, 'items'), record.displayName, `wiki item RU/EN title ${source.slug}`);
+  assert.ok(source.wikiImage.startsWith('https://deadbydaylight.wiki.gg/images/'), `wiki image source ${source.slug}`);
+  if (source.icon.startsWith('./')) assert.ok(fs.existsSync(path.join(ROOT, source.icon)), `local icon ${source.slug}`);
 }
 for (const [en] of Object.entries(parseObject(read('app.js'), 'BUILD_PERK_RU'))) {
   assert.ok(ruEn(window.dbdDisplayName(en, 'perk')), `curated perk ${en}`);

@@ -1,5 +1,5 @@
 /* Offline-first shell for the static DBD Fog Companion. */
-const CACHE='dbd-fog-v71';
+const CACHE='dbd-fog-v72';
 const CORE=[
  './','./index.html','./style.css','./manifest.webmanifest',
  './ui.js','./maps-data.js','./fallback-data.js','./names-data.js','./name-utils.js','./roster-data.js','./maps.js',
@@ -10,6 +10,8 @@ const CORE=[
  './assets/chapter-terrifier/best-gift-ever.webp','./assets/chapter-terrifier/shared-trauma.webp','./assets/chapter-terrifier/valkyrie-s-rage.webp',
  './assets/chapter-terrifier/funny-business.webp','./assets/chapter-terrifier/kill-spree.webp','./assets/chapter-terrifier/laughingstock.webp',
  './assets/items/CREDITS.md',
+ './assets/items/anniversary-flashlight.png','./assets/items/masquerade-flashlight.png','./assets/items/anniversary-med-kit.png','./assets/items/masquerade-med-kit.png',
+ './assets/items/anniversary-toolbox.png','./assets/items/masquerade-toolbox.png','./assets/items/chinese-firecracker.png','./assets/items/winter-party-starter.png','./assets/items/third-year-party-starter.png',
  './assets/items/alex-s-toolbox.webp','./assets/items/all-hallows-eve-lunchbox.webp','./assets/items/annotated-map.webp','./assets/items/apprentice-s-fog-vial.webp','./assets/items/artisan-s-fog-vial.webp',
  './assets/items/bloodsense-map.webp','./assets/items/broken-key.webp','./assets/items/camping-aid-kit.webp','./assets/items/commodious-toolbox.webp','./assets/items/cryptic-map.webp',
  './assets/items/dull-key.webp','./assets/items/emergency-med-kit.webp','./assets/items/engineer-s-toolbox.webp','./assets/items/festive-toolbox.webp','./assets/items/first-aid-kit.webp',
@@ -93,7 +95,7 @@ self.addEventListener('fetch',event=>{
   return;
  }
  // Cache game artwork too. API responses are deliberately left to the network.
- if(url.hostname==='cdn.source.gs'||(url.hostname==='dbd.source.gs'&&!url.pathname.startsWith('/api/'))){
+ if((url.hostname==='deadbydaylight.wiki.gg'&&url.pathname.startsWith('/images/'))||url.hostname==='cdn.source.gs'||(url.hostname==='dbd.source.gs'&&!url.pathname.startsWith('/api/'))){
   event.respondWith(cacheFirst(request).catch(()=>fetch(request)));
  }
 });
