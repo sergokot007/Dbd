@@ -101,10 +101,11 @@ const characters = [
 // Source is the committed community dataset; untranslated generic gear labels
 // are not presented as individual inventory items.
 const itemRows = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/items.json'), 'utf8'));
+const wikiItems = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/wiki-items.json'), 'utf8'));
 const itemNames = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/loadout-translations.ru.json'), 'utf8'));
 const itemMetadata = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/item-metadata.json'), 'utf8'));
 const itemDescriptions = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/loadout-description-ru-raw.json'), 'utf8'));
-const itemCategories = {toolbox:'Ящики с инструментами',medkit:'Аптечки',map:'Карты',key:'Ключи',flashlight:'Фонарики','fog-vial':'Флаконы с туманом'};
+const itemCategories = {toolbox:'Ящики с инструментами',medkit:'Аптечки',map:'Карты',key:'Ключи',flashlight:'Фонарики','fog-vial':'Флаконы с туманом',firecracker:'Хлопушки'};
 const items = itemRows.map(row => {
   const en = row.name?.en || '', ru = itemNames[`item:${row.slug}`] || row.name?.ru || '';
   const iconPath = `./assets/items/${path.basename(row.icon || '')}`;
@@ -115,6 +116,12 @@ const items = itemRows.map(row => {
     rarity:itemMetadata[row.slug]?.rarity || '', event:itemMetadata[row.slug]?.event || '',
     source:'https://github.com/flexeykinDev/dbd-perk-randomizer', nameSource:'community'};
 });
+for (const row of wikiItems) {
+  if (!row.slug || !row.name?.en || !row.name?.ru || !row.source?.startsWith('https://deadbydaylight.wiki.gg/wiki/')) throw new Error(`Invalid wiki item: ${row.slug}`);
+  if (row.icon.startsWith('./') && !fs.existsSync(path.join(ROOT,row.icon))) throw new Error(`Missing item icon: ${row.slug}`);
+  if (!row.icon.startsWith('./') && !row.icon.startsWith('https://deadbydaylight.wiki.gg/images/')) throw new Error(`Unsafe item icon: ${row.slug}`);
+  items.push({id:row.slug,name:row.name.ru,nameEn:row.name.en,displayName:`${row.name.ru} (${row.name.en})`,description:'',image:row.icon,category:itemCategories[row.itemType],itemType:row.itemType,rarity:row.rarity,event:row.event,source:row.source,sourceUrl:row.source,wikiImage:row.wikiImage,nameSource:'community'});
+}
 const addon = (id, en, ru, category, file, description) => ({
   id, name: ru, nameEn: en, displayName: `${ru} (${en})`, description,
   image: cdn(file), category, source: 'https://dbd.source.gs'

@@ -1,0 +1,170 @@
+[
+  {
+    "kind": "item",
+    "slug": "anniversary-flashlight",
+    "name": {
+      "en": "Anniversary Flashlight",
+      "ru": "Фонарик годовщины"
+    },
+    "itemType": "flashlight",
+    "icon": "./assets/items/anniversary-flashlight.png",
+    "wikiImage": "https://deadbydaylight.wiki.gg/images/IconItems_anniversaryFlashlight.png?983482",
+    "source": "https://deadbydaylight.wiki.gg/wiki/Flashlights",
+    "rarity": "event",
+    "event": "Годовщина"
+  },
+  {
+    "kind": "item",
+    "slug": "masquerade-flashlight",
+    "name": {
+      "en": "Masquerade Flashlight",
+      "ru": "Маскарадный фонарик"
+    },
+    "itemType": "flashlight",
+    "icon": "./assets/items/masquerade-flashlight.png",
+    "wikiImage": "https://deadbydaylight.wiki.gg/images/IconItems_masqueradeFlashlight.png?fe8294",
+    "source": "https://deadbydaylight.wiki.gg/wiki/Flashlights",
+    "rarity": "event",
+    "event": "Годовщина"
+  },
+  {
+    "kind": "item",
+    "slug": "anniversary-med-kit",
+    "name": {
+      "en": "Anniversary Med-Kit",
+      "ru": "Аптечка годовщины"
+    },
+    "itemType": "medkit",
+    "icon": "./assets/items/anniversary-med-kit.png",
+    "wikiImage": "https://deadbydaylight.wiki.gg/images/IconItems_anniversaryMedKit.png?43eff4",
+    "source": "https://deadbydaylight.wiki.gg/wiki/Med-Kits",
+    "rarity": "event",
+    "event": "Годовщина"
+  },
+  {
+    "kind": "item",
+    "slug": "masquerade-med-kit",
+    "name": {
+      "en": "Masquerade Med-Kit",
+      "ru": "Маскарадная аптечка"
+    },
+    "itemType": "medkit",
+    "icon": "./assets/items/masquerade-med-kit.png",
+    "wikiImage": "https://deadbydaylight.wiki.gg/images/IconItems_masqueradeMedKit.png?1a416b",
+    "source": "https://deadbydaylight.wiki.gg/wiki/Med-Kits",
+    "rarity": "event",
+    "event": "Годовщина"
+  },
+  {
+    "kind": "item",
+    "slug": "anniversary-toolbox",
+    "name": {
+      "en": "Anniversary Toolbox",
+      "ru": "Юбилейный ящик с инструментами"
+    },
+    "itemType": "toolbox",
+    "icon": "./assets/items/anniversary-toolbox.png",
+    "wikiImage": "https://deadbydaylight.wiki.gg/images/IconItems_anniversaryToolbox.png?692e50",
+    "source": "https://deadbydaylight.wiki.gg/wiki/Toolboxes",
+    "rarity": "event",
+    "event": "Годовщина"
+  },
+  {
+    "kind": "item",
+    "slug": "masquerade-toolbox",
+    "name": {
+      "en": "Masquerade Toolbox",
+      "ru": "Маскарадный ящик с инструментами"
+    },
+    "itemType": "toolbox",
+    "icon": "./assets/items/masquerade-toolbox.png",
+    "wikiImage": "https://deadbydaylight.wiki.gg/images/IconItems_masqueradeToolbox.png?8ef654",
+    "source": "https://deadbydaylight.wiki.gg/wiki/Toolboxes",
+    "rarity": "event",
+    "event": "Годовщина"
+  },
+  {
+    "kind": "item",
+    "slug": "chinese-firecracker",
+    "name": {
+      "en": "Chinese Firecracker",
+      "ru": "Китайская хлопушка"
+    },
+    "itemType": "firecracker",
+    "icon": "./assets/items/chinese-firecracker.png",
+    "wikiImage": "https://deadbydaylight.wiki.gg/images/IconItems_chineseFirecracker.png?622685",
+    "source": "https://deadbydaylight.wiki.gg/wiki/Firecrackers",
+    "rarity": "event",
+    "event": "Лунный Новый год"
+  },
+  {
+    "kind": "item",
+    "slug": "winter-party-starter",
+    "name": {
+      "en": "Winter Party Starter",
+      "ru": "Новогодняя хлопушка"
+    },
+    "itemType": "firecracker",
+    "icon": "./assets/items/winter-party-starter.png",
+    "wikiImage": "https://deadbydaylight.wiki.gg/images/IconItems_winterPartyStarter.png?c4c42b",
+    "source": "https://deadbydaylight.wiki.gg/wiki/Firecrackers",
+    "rarity": "event",
+    "event": "Зимнее событие"
+  },
+  {
+    "kind": "item",
+    "slug": "third-year-party-starter",
+    "name": {
+      "en": "Third Year Party Starter",
+      "ru": "Хлопушка третьей годовщины"
+    },
+    "itemType": "firecracker",
+    "icon": "./assets/items/third-year-party-starter.png",
+    "wikiImage": "https://deadbydaylight.wiki.gg/images/IconItems_thirdYearPartyStarter.png?347e6b",
+    "source": "https://deadbydaylight.wiki.gg/wiki/Firecrackers",
+    "rarity": "event",
+    "event": "Годовщина"
+  },
+  {
+    "kind": "item",
+    "slug": "banquet-flashlight",
+    "name": {
+      "en": "Banquet Flashlight",
+      "ru": "Банкетный фонарик"
+    },
+    "itemType": "flashlight",
+    "icon": "https://deadbydaylight.wiki.gg/images/T_UI_iconItems_flashlight_anniversary2026.png?1caa99",
+    "wikiImage": "https://deadbydaylight.wiki.gg/images/T_UI_iconItems_flashlight_anniversary2026.png?1caa99",
+    "source": "https://deadbydaylight.wiki.gg/wiki/Banquet_Flashlight",
+    "rarity": "event",
+    "event": "Годовщина"
+  },
+  {
+    "kind": "item",
+    "slug": "banquet-med-kit",
+    "name": {
+      "en": "Banquet Med-Kit",
+      "ru": "Банкетная аптечка"
+    },
+    "itemType": "medkit",
+    "icon": "https://deadbydaylight.wiki.gg/images/T_UI_iconItems_medkit_anniversary2026.png?410cab",
+    "wikiImage": "https://deadbydaylight.wiki.gg/images/T_UI_iconItems_medkit_anniversary2026.png?410cab",
+    "source": "https://deadbydaylight.wiki.gg/wiki/Banquet_Med-Kit",
+    "rarity": "event",
+    "event": "Годовщина"
+  },
+  {
+    "kind": "item",
+    "slug": "banquet-toolbox",
+    "name": {
+      "en": "Banquet Toolbox",
+      "ru": "Банкетный ящик с инструментами"
+    },
+    "itemType": "toolbox",
+    "icon": "https://deadbydaylight.wiki.gg/images/T_UI_iconItems_toolbox_anniversary2026.png?705336",
+    "wikiImage": "https://deadbydaylight.wiki.gg/images/T_UI_iconItems_toolbox_anniversary2026.png?705336",
+    "source": "https://deadbydaylight.wiki.gg/wiki/Banquet_Toolbox",
+    "rarity": "event",
+    "event": "Годовщина"
+  }
+]

@@ -83,6 +83,16 @@ for (const item of itemRows) {
   const bytes = fs.readFileSync(path.join(ROOT, icon));
   assert(bytes.subarray(0,4).toString() === 'RIFF' && bytes.subarray(8,12).toString() === 'WEBP', `item portrait ${icon} is a WebP`);
 }
+const wikiItems = JSON.parse(read('data/wiki-items.json'));
+for (const item of wikiItems) {
+  if (!item.icon.startsWith('./')) {
+    assert(item.icon === item.wikiImage && item.icon.startsWith('https://deadbydaylight.wiki.gg/images/'), `verified external artwork ${item.slug}`);
+    continue;
+  }
+  assert(exists(item.icon) && coreFiles.includes(item.icon), `offline item image ${item.slug}`);
+  const bytes = fs.readFileSync(path.join(ROOT, item.icon));
+  assert(bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])), `item image is PNG ${item.slug}`);
+}
 const characterIcons = [...new Set([
   ...(nameData.characters || []).map(character => character.icon),
   ...Object.values(nameData.characterIcons || {})

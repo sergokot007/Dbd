@@ -297,12 +297,29 @@ assert.match(el('[data-item-detail="items:annotated-map"] .item-rarity').textCon
 assert.equal(window.eval(`itemEventOf({name:'Маскарадный фонарик'})`), 'event', 'full catalog event alias');
 assert.equal(window.eval(`itemTypeOf({category:'Хлопушки'})`), 'firecracker', 'full catalog firecracker type');
 for (const item of itemRows) {
-  assert.match(item.image, /^\.\/assets\/items\/.+\.webp$/, `local image for ${item.nameEn}`);
+  assert.match(item.image, /^(?:\.\/assets\/items\/.+\.(?:webp|png)|https:\/\/deadbydaylight\.wiki\.gg\/images\/.+\.png\?[^ ]+)$/, `verified image for ${item.nameEn}`);
   assertRuEn(item.displayName, `item ${item.nameEn}`);
   const card = document.querySelector(`[data-item-detail="items:${item.id}"]`);
   assert.ok(card, `card for ${item.nameEn}`);
   assert.equal(card.querySelector('img')?.getAttribute('src'), item.image, `matching artwork for ${item.nameEn}`);
 }
+for (const [slug, english] of [['anniversary-flashlight','Anniversary Flashlight'],['masquerade-med-kit','Masquerade Med-Kit'],['third-year-party-starter','Third Year Party Starter'],['banquet-toolbox','Banquet Toolbox']]) {
+  const item = itemRows.find(x => x.id === slug);
+  assert.equal(item?.nameEn, english, `${slug} has the correct wiki name`);
+  assert.ok(item?.wikiImage?.startsWith('https://deadbydaylight.wiki.gg/images/'), `${slug} records wiki artwork`);
+  const mergedMatch = window.eval(`mergeItemCatalog([{name:${JSON.stringify(item.name)}, image:''}], window.DBD_FALLBACK_CATALOG.items)`);
+  assert.equal(mergedMatch.filter(x => x.nameEn === english).length, 1, `${english} merges by Russian name`);
+}
+for (const item of itemRows.filter(x => x.wikiImage)) {
+  for (const alias of [item.name, item.nameEn]) {
+    const matches = window.eval(`mergeItemCatalog([{id:'external',name:${JSON.stringify(alias)},image:''}], window.DBD_FALLBACK_CATALOG.items)`);
+    assert.equal(matches.filter(x => x.nameEn === item.nameEn).length, 1, `${item.nameEn} matches ${alias}`);
+    assert.equal(matches.find(x => x.nameEn === item.nameEn).image, item.image, `${item.nameEn} retains its artwork`);
+  }
+}
+selectItemFilter('type', 'firecracker');
+assert.equal(document.querySelectorAll('#grid .item').length, 3, 'firecracker filter includes all three event items');
+selectItemFilter('type', 'all');
 const merged = window.eval(`mergeItemCatalog([{id:'старое',name:'Аптечка',image:'',description:'Описание'}, {id:'unmatched',name:'Другое',image:''}], window.DBD_FALLBACK_CATALOG.items)`);
 assert.equal(merged.find(x => x.nameEn === 'First Aid Kit')?.image, './assets/items/first-aid-kit.webp', 'merge matches Russian name to correct item icon');
 assert.equal(merged.find(x => x.nameEn === 'First Aid Kit')?.description, 'Описание', 'merge retains published description');
