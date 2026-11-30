@@ -101,6 +101,23 @@ function fallbackCatalog(){
  catalog.translations={...(catalog.translations||{})};
  return catalog;
 }
+// Merge matching entries by exact normalized aliases, preserving any additional
+// published records rather than silently removing them. Local, matched artwork
+// takes precedence over remote or missing images.
+function mergeItemCatalog(published, bundled){
+ const normKey=window.dbdNormalizeName||translationKey;
+ const aliases=x=>[x.id,x.slug,x.nameEn,x.englishName,x.name,x.displayName].filter(Boolean).map(normKey);
+ const records=Array.isArray(published)?published:[], used=new Set();
+ const result=(Array.isArray(bundled)?bundled:[]).map(local=>{
+  const keys=aliases(local),index=records.findIndex((row,i)=>!used.has(i)&&aliases(row).some(key=>keys.includes(key)));
+  if(index<0)return {...local};
+  used.add(index);
+  const remote=records[index];
+  return {...remote,...local,description:safeText(remote.description)||local.description||'',sourceImage:remote.image||''};
+ });
+ for(let i=0;i<records.length;i++)if(!used.has(i))result.push(records[i]);
+ return result;
+}
 async function localCatalog(){
  if(!catalogPromise)catalogPromise=(async()=>{
   const fallback=fallbackCatalog();
@@ -110,7 +127,7 @@ async function localCatalog(){
     if(!response.ok)continue;
     const data=await response.json();
     if(!Array.isArray(data.maps)||!data.maps.length)data.maps=fallback.maps||[];
-    return {...fallback,...data,translations:{...fallback.translations,...(data.translations||{})}};
+    return {...fallback,...data,items:mergeItemCatalog(data.items,fallback.items),translations:{...fallback.translations,...(data.translations||{}),items:{...(data.translations?.items||{}),...(fallback.translations?.items||{})}}};
    }catch{}
   }
   if(Object.values(fallback).some(Array.isArray))return fallback;
@@ -312,7 +329,8 @@ function render(){
   $('#filters').innerHTML=sides.map(([value,label])=>'<button type="button" data-perk-side="'+value+'" class="'+(perkSide===value?'active':'')+'" aria-pressed="'+(perkSide===value)+'">'+label+'</button>').join('');
  }else $('#filters').innerHTML=cats.length>2?cats.map(c=>'<button class="'+(filter===c?'active':'')+'" data-filter="'+esc(c)+'">'+esc(c)+'</button>').join(''):'';
  const shown=data.filter(x=>(tab==='perks'?(perkSide==='all'||perkRole(x)===perkSide):(filter==='Все'||category(x)===filter||norm(category(x)).includes(norm(filter))))&&(!q||norm([name(x),x.nameEn,x.englishName,desc(x),category(x),x.realm].join(' ')).includes(q)));
- $('#notice').textContent=shown.length?'Найдено: '+shown.length+(tab==='items'?' • скины и косметика исключены':''):'Ничего не найдено';
+ const missingItemImages=tab==='items'?shown.filter(item=>!image(item)).length:0;
+ $('#notice').textContent=shown.length?'Найдено: '+shown.length+(tab==='items'?' • скины и косметика исключены'+(missingItemImages?' • для '+missingItemImages+' предметов иконки пока не подтверждены':''):''):'Ничего не найдено';
  $('#grid').innerHTML=shown.map(x=>{
   const key=recordKey(x),src=image(x),saved=favorites.some(f=>f&&f.key===key),sourceTab=x.__sourceTab||tab;
   const art=artTag(src,{className:'item-art-img',alt:'',fallback:fallbackArt(sourceTab),label:sourceTab==='characters'?'◈':'✣'});

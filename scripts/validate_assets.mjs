@@ -52,7 +52,7 @@ assert(localPaths.size >= 120, `${localPaths.size} bundled map images are refere
 for (const file of [
   'assets/ui/hero-fog.webp', 'assets/ui/map-fallback.webp', 'assets/ui/asset-fallback.webp',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png',
-  'assets/maps/CREDITS.md', 'assets/characters/CREDITS.md', 'data/map-sources.json', 'data/CREDITS.md', 'data/LICENSE-MIT.txt',
+  'assets/maps/CREDITS.md', 'assets/characters/CREDITS.md', 'assets/items/CREDITS.md', 'data/map-sources.json', 'data/CREDITS.md', 'data/LICENSE-MIT.txt',
   'maps-data.js', 'fallback-data.js', 'names-data.js', 'name-utils.js',
   'ui.js', 'maps.js', 'app.js', 'sw.js', 'index.html', 'style.css', 'manifest.webmanifest'
 ]) assert(exists(file), `${file} exists`);
@@ -74,6 +74,15 @@ for (const file of coreFiles) {
   assert(exists(file), `service worker core file ${file} exists`);
 }
 for (const file of ['./names-data.js', './name-utils.js']) assert(coreFiles.includes(file), `service worker caches ${file}`);
+const itemRows = JSON.parse(read('data/items.json'));
+assert(itemRows.length >= 20, 'bundled item source has at least 20 entries');
+for (const item of itemRows) {
+  const icon = './assets/items/' + item.icon.split('/').pop();
+  assert(exists(icon), `item portrait ${icon} exists`);
+  assert(coreFiles.includes(icon), `service worker caches item portrait ${icon}`);
+  const bytes = fs.readFileSync(path.join(ROOT, icon));
+  assert(bytes.subarray(0,4).toString() === 'RIFF' && bytes.subarray(8,12).toString() === 'WEBP', `item portrait ${icon} is a WebP`);
+}
 const characterIcons = [...new Set([
   ...(nameData.characters || []).map(character => character.icon),
   ...Object.values(nameData.characterIcons || {})

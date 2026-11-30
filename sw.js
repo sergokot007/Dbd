@@ -1,5 +1,5 @@
 /* Offline-first shell for the static DBD Fog Companion. */
-const CACHE='dbd-fog-v67';
+const CACHE='dbd-fog-v68';
 const CORE=[
  './','./index.html','./style.css','./manifest.webmanifest',
  './ui.js','./maps-data.js','./fallback-data.js','./names-data.js','./name-utils.js','./maps.js',
@@ -7,6 +7,13 @@ const CORE=[
  './my-builds.js','./perk-interactions.js',
  './assets/ui/hero-fog.webp','./assets/ui/map-fallback.webp','./assets/ui/asset-fallback.webp',
  './assets/icons/icon-192.png','./assets/icons/icon-512.png','./assets/icons/icon-maskable-512.png',
+ './assets/items/CREDITS.md',
+ './assets/items/alex-s-toolbox.webp','./assets/items/all-hallows-eve-lunchbox.webp','./assets/items/annotated-map.webp','./assets/items/apprentice-s-fog-vial.webp','./assets/items/artisan-s-fog-vial.webp',
+ './assets/items/bloodsense-map.webp','./assets/items/broken-key.webp','./assets/items/camping-aid-kit.webp','./assets/items/commodious-toolbox.webp','./assets/items/cryptic-map.webp',
+ './assets/items/dull-key.webp','./assets/items/emergency-med-kit.webp','./assets/items/engineer-s-toolbox.webp','./assets/items/festive-toolbox.webp','./assets/items/first-aid-kit.webp',
+ './assets/items/flashlight.webp','./assets/items/mechanic-s-toolbox.webp','./assets/items/ranger-med-kit.webp','./assets/items/scribbled-map.webp','./assets/items/skeleton-key.webp',
+ './assets/items/sport-flashlight.webp','./assets/items/toolbox.webp','./assets/items/utility-flashlight.webp','./assets/items/vigo-s-fog-vial.webp','./assets/items/will-o-wisp.webp',
+ './assets/items/worn-out-tools.webp',
  './assets/characters/CREDITS.md',
  './assets/characters/ace.webp','./assets/characters/ada.webp','./assets/characters/adam.webp','./assets/characters/aestri.webp','./assets/characters/alan.webp',
  './assets/characters/animatronic.webp','./assets/characters/artist.webp','./assets/characters/ash.webp','./assets/characters/aurora.webp','./assets/characters/bill.webp',

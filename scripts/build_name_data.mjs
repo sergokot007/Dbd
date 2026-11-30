@@ -320,6 +320,8 @@ for (const [en, ru] of Object.entries(tierNames)) registerCurated('character', e
 for (const record of fallbackPerks) registerCurated('perk', record.nameEn, record.name, record.id, record.id);
 for (const [en, ru] of Object.entries(buildPerkRu)) registerCurated('perk', en, ru, slug(en), slug(en));
 for (const record of fallbackItems) registerCurated('item', record.nameEn, record.name, record.id, record.id);
+// Generic gear labels can still appear in recommendations, but are not catalog items.
+registerCurated('item', 'Med-Kit', 'Аптечка', 'med-kit', 'med-kit');
 for (const record of fallbackAddons) registerCurated('addon', record.nameEn, record.name, record.id, record.id);
 for (const record of fallbackOfferings) registerCurated('offering', record.nameEn, record.name, record.id, record.id);
 for (const entry of curatedRecords) {

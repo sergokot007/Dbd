@@ -264,8 +264,21 @@ window.closeAllModals();
 await tick(50);
 assert.equal(window.__dbdModalStack().length, 0, 'owner navigation can be closed');
 
-// Item detail modal.
+// Every bundled item has its corresponding local artwork and RU/EN names.
 await openTab('items');
+const itemRows = window.DBD_FALLBACK_CATALOG.items;
+assert.ok(itemRows.length >= 20, 'specific item catalog');
+for (const item of itemRows) {
+  assert.match(item.image, /^\.\/assets\/items\/.+\.webp$/, `local image for ${item.nameEn}`);
+  assertRuEn(item.displayName, `item ${item.nameEn}`);
+  const card = document.querySelector(`[data-item-detail="items:${item.id}"]`);
+  assert.ok(card, `card for ${item.nameEn}`);
+  assert.equal(card.querySelector('img')?.getAttribute('src'), item.image, `matching artwork for ${item.nameEn}`);
+}
+const merged = window.eval(`mergeItemCatalog([{id:'старое',name:'Аптечка',image:'',description:'Описание'}, {id:'unmatched',name:'Другое',image:''}], window.DBD_FALLBACK_CATALOG.items)`);
+assert.equal(merged.find(x => x.nameEn === 'First Aid Kit')?.image, './assets/items/first-aid-kit.webp', 'merge matches Russian name to correct item icon');
+assert.equal(merged.find(x => x.nameEn === 'First Aid Kit')?.description, 'Описание', 'merge retains published description');
+assert.ok(merged.some(x => x.id === 'unmatched'), 'merge preserves unknown published items');
 click(el('#grid .item[data-item-detail]'), 'item card');
 await waitFor(() => document.querySelector('#itemDetailModal.open'), 'item detail');
 assertRuEn(el('#itemDetailModal h2').textContent, 'item detail title');
