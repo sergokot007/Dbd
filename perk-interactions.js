@@ -95,7 +95,7 @@ function formatValue(v){
 }
 function descriptionOf(p,label){
  const values=[
-  ["Описание",translated(perkDescriptionMap,p,label)||p&&(p.descriptionRu||p.description_ru||p.description||p.desc||p.contentText||p.content_text||p.content||p.lore)],
+  ["Описание",p?.chapterSummary||translated(perkDescriptionMap,p,label)||p&&(p.descriptionRu||p.description_ru||p.description||p.desc||p.contentText||p.content_text||p.content||p.lore)],
   ["Эффект",p&&(p.effectDescription||p.effect_description||p.effect||p.effects||p.powerDescription||p.power_description||p.power)],
   ["Условия активации",p&&(p.conditions||p.requirements||p.activation||p.activationCondition||p.activation_condition)],
   ["Уровни перка",p&&(p.tiers||p.levels||p.rankDescriptions||p.rank_descriptions)],

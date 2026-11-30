@@ -39,7 +39,7 @@ function renderCharacterPerks(data,key){
  const ownerKey=typeof window.dbdCharacterKey==="function"?window.dbdCharacterKey(key||data?.nameEn||data?.englishName||data?.name||""):normDetail(key||data?.nameEn||data?.englishName||data?.name||"").replace(/^the /,"");
  const owned=catalog.filter(p=>{
   const id=String(p.id||p.slug||"");
-  const owner=owners[perkKey(id)]||"";
+  const owner=p.characterName||p.owner||owners[perkKey(id)]||"";
   return owner&&(typeof window.dbdCharacterKey==="function"?window.dbdCharacterKey(owner)===ownerKey:normDetail(owner).replace(/^the /,"")===ownerKey);
  }).slice(0,3);
  if(!owned.length)return '<section class="build-section character-perks-section"><div class="eyebrow">CHARACTER PERKS</div><h3>Уникальные умения персонажа</h3><p class="addon-note">'+(catalog.length?'В каталоге пока не удалось подтвердить три личных умения этого персонажа.':'Загружаем игровые иконки и список личных умений…')+'</p></section>';
@@ -141,6 +141,8 @@ function personalCharacterBuilds(data,isK){
 }
 
 const dossiers = {
+"Sienna Shaw":"Выжившая из главы Terrifier: её умения связаны с поддержкой команды, оглушением убийцы и использованием предметов.",
+"The Terrifier":"Арт Клоун применяет Bag of Toys: выбирает одну из двух случайных игрушек из набора пяти. Игрушки вызывают Torture и повышают свою Deadliness. «Террифаер» — транслитерация, не подтверждённый официальный перевод.",
 "Dwight Fairfield":"Организатор команды. Его стиль строится вокруг совместной работы: поиск союзников, ускорение групповой починки и поддержка команды.",
 "Meg Thomas":"Спортивная и очень мобильная выжившая. Сильная сторона — быстрый старт погони и возможность резко увеличить дистанцию.",
 "Claudette Morel":"Выжившая, ориентированная на лечение и поддержку. Хорошо подходит для восстановления команды и осторожной игры.",

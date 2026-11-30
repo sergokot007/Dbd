@@ -1,12 +1,14 @@
 /* Offline-first shell for the static DBD Fog Companion. */
-const CACHE='dbd-fog-v69';
+const CACHE='dbd-fog-v70';
 const CORE=[
  './','./index.html','./style.css','./manifest.webmanifest',
- './ui.js','./maps-data.js','./fallback-data.js','./names-data.js','./name-utils.js','./maps.js',
+ './ui.js','./maps-data.js','./fallback-data.js','./names-data.js','./name-utils.js','./roster-data.js','./maps.js',
  './app.js','./character-details.js','./tier-list.js','./perk-build-links.js',
  './my-builds.js','./perk-interactions.js',
  './assets/ui/hero-fog.webp','./assets/ui/map-fallback.webp','./assets/ui/asset-fallback.webp',
  './assets/icons/icon-192.png','./assets/icons/icon-512.png','./assets/icons/icon-maskable-512.png',
+ './assets/chapter-terrifier/best-gift-ever.webp','./assets/chapter-terrifier/shared-trauma.webp','./assets/chapter-terrifier/valkyrie-s-rage.webp',
+ './assets/chapter-terrifier/funny-business.webp','./assets/chapter-terrifier/kill-spree.webp','./assets/chapter-terrifier/laughingstock.webp',
  './assets/items/CREDITS.md',
  './assets/items/alex-s-toolbox.webp','./assets/items/all-hallows-eve-lunchbox.webp','./assets/items/annotated-map.webp','./assets/items/apprentice-s-fog-vial.webp','./assets/items/artisan-s-fog-vial.webp',
  './assets/items/bloodsense-map.webp','./assets/items/broken-key.webp','./assets/items/camping-aid-kit.webp','./assets/items/commodious-toolbox.webp','./assets/items/cryptic-map.webp',

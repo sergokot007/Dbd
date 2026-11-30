@@ -67,8 +67,8 @@ function tierEnsureCompleteRoster(){
    return owner&&(typeof window.dbdCharacterKey==="function"?window.dbdCharacterKey(owner)===window.dbdCharacterKey(en):tierNorm(owner)===tierNorm(en));
   }).slice(0,3).map(p=>p.nameEn||p.englishName||p.name_en||p.name||p.displayName).filter(Boolean);
   list.push({
-   en,tier:"C",perks:owned,
-   reason:"Персонаж добавлен из полного игрового каталога. Это предварительная оценка: место в тир-листе ещё требует отдельной проверки силы персонажа, актуальности его перков и ценности покупки. Не считай эту позицию окончательной рекомендацией."
+   en,tier:"?",perks:owned,
+   reason:"Пока не оценён: требуется отдельная проверка силы персонажа, актуальности навыков и ценности покупки."
   });
  }
 }
@@ -95,13 +95,13 @@ function renderTierList(){
  const query=norm($("#search").value.trim()),side=DBD_TIER_DATA[dbdTierSide];
  const visible=side.filter(x=>{const ch=tierFindCharacter(x.en);return (dbdTierFilter==="Все"||x.tier===dbdTierFilter)&&(!query||norm(x.en+" "+(ch?.displayName||ch?.name||"")+" "+x.reason+" "+x.perks.join(" ")).includes(query));});
  $("#sectionTitle").textContent="Тир-лист персонажей";$("#sectionLabel").textContent="ПОЛНЫЙ СОСТАВ • ПРЕДВАРИТЕЛЬНЫЕ ОЦЕНКИ ДЛЯ НОВЫХ ПЕРСОНАЖЕЙ";
- $("#filters").innerHTML='<div class="tier-side-tabs"><button data-tier-side="survivors" class="'+(dbdTierSide==="survivors"?"active":"")+'">Выжившие</button><button data-tier-side="killers" class="'+(dbdTierSide==="killers"?"active":"")+'">Убийцы</button></div><div class="tier-rank-filters">'+["Все",...DBD_TIER_ORDER].map(t=>'<button data-tier-rank="'+t+'" class="'+(dbdTierFilter===t?"active":"")+'">'+(t==="Все"?"Все ранги":t)+'</button>').join("")+'</div>';
- $("#notice").textContent="Основные покупки • выжившие оцениваются по перкам (базовые характеристики одинаковы), убийцы — по силе и перкам. E означает низкий приоритет покупки ради навыков, а не бесполезность персонажа. • "+visible.length+" рекомендаций";
+ $("#filters").innerHTML='<div class="tier-side-tabs"><button data-tier-side="survivors" class="'+(dbdTierSide==="survivors"?"active":"")+'">Выжившие</button><button data-tier-side="killers" class="'+(dbdTierSide==="killers"?"active":"")+'">Убийцы</button></div><div class="tier-rank-filters">'+["Все",...DBD_TIER_ORDER,"?"].map(t=>'<button data-tier-rank="'+t+'" class="'+(dbdTierFilter===t?"active":"")+'">'+(t==="Все"?"Все ранги":t==="?"?"Не оценён":t)+'</button>').join("")+'</div>';
+ $("#notice").textContent="Оценки ориентировочные и могут устареть после обновлений • выжившие оцениваются по перкам (базовые характеристики одинаковы), убийцы — по силе и перкам. E означает низкий приоритет покупки ради навыков, а не бесполезность персонажа. • "+visible.length+" рекомендаций";
  setGridLayout("tier-grid");
  $("#grid").innerHTML=visible.map(x=>{
   const ch=tierFindCharacter(x.en),portrait=ch?(image(ch)||ch.portraitURL||ch.portraitUrl||ch.iconURL||ch.iconUrl||ch.characterIcon||ch.character_icon||""):"",ruName=(typeof window.dbdDisplayName==="function"?window.dbdDisplayName(x.en,"character"):"")||(DBD_TIER_RU_NAMES[x.en]||ch?.name||x.en)+" ("+x.en+")";
   const perks=x.perks.map(p=>{const found=tierFindPerk(p),source=found||p,english=typeof window.dbdRecordEnglish==="function"?window.dbdRecordEnglish(source,"perk"):(found?(found.nameEn||found.englishName||name(found)):p),label=(typeof window.dbdDisplayName==="function"?window.dbdDisplayName(p,"perk"):"")||(found?name(found):p);return '<button type="button" class="tier-perk" data-loadout-type="perk" data-loadout-name="'+esc(english||p)+'">'+esc(label)+'</button>'}).join("");
-  return '<article class="tier-card tier-'+x.tier.toLowerCase()+'" data-tier-character="'+esc(x.en)+'"><div class="tier-card-top"><span class="tier-grade">'+x.tier+'</span>'+picture(portrait,{className:'tier-card-art',alt:'',fallback:'./assets/ui/asset-fallback.webp',label:'✣'})+'<div class="tier-title"><h3><button type="button" class="tier-character-link" data-tier-character-open="'+esc(x.en)+'">'+esc(ruName)+'</button></h3><small>'+esc(x.en)+'</small><span>'+esc(DBD_TIER_LABELS[x.tier])+'</span></div></div><p class="tier-reason">'+esc(x.reason)+'</p><div class="tier-perks-label">УНИКАЛЬНЫЕ ПЕРКИ</div><div class="tier-perks">'+perks+'</div></article>';
+  return '<article class="tier-card tier-'+(x.tier==='?'?'unrated':x.tier.toLowerCase())+'" data-tier-character="'+esc(x.en)+'"><div class="tier-card-top"><span class="tier-grade">'+x.tier+'</span>'+picture(portrait,{className:'tier-card-art',alt:'',fallback:'./assets/ui/asset-fallback.webp',label:'✣'})+'<div class="tier-title"><h3><button type="button" class="tier-character-link" data-tier-character-open="'+esc(x.en)+'">'+esc(ruName)+'</button></h3><small>'+esc(x.en)+'</small><span>'+esc(DBD_TIER_LABELS[x.tier]||"Не оценён")+'</span></div></div><p class="tier-reason">'+esc(x.reason)+'</p><div class="tier-perks-label">УНИКАЛЬНЫЕ ПЕРКИ</div><div class="tier-perks">'+perks+'</div></article>';
  }).join("")||'<div class="empty">По запросу персонажи не найдены.</div>';
 }
 document.addEventListener("click",e=>{const s=e.target.closest("[data-tier-side]");if(s){dbdTierSide=s.dataset.tierSide;dbdTierFilter="Все";renderTierList();return;}const r=e.target.closest("[data-tier-rank]");if(r){dbdTierFilter=r.dataset.tierRank;renderTierList();}});

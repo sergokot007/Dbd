@@ -118,6 +118,22 @@ function mergeItemCatalog(published, bundled){
  for(let i=0;i<records.length;i++)if(!used.has(i))result.push(records[i]);
  return result;
 }
+// Supplement both full and fallback catalogs without dropping unknown records.
+function mergeRosterCatalog(published, bundled, kind){
+ const records=Array.isArray(published)?published:[], used=new Set();
+ const key=x=>{const en=typeof window.dbdRecordEnglish==='function'?window.dbdRecordEnglish(x,kind):'';return (window.dbdNormalizeName||translationKey)(en||x.nameEn||x.id||x.name||'')};
+ const result=(Array.isArray(bundled)?bundled:[]).map(local=>{
+  const index=records.findIndex((row,i)=>!used.has(i)&&key(row)===key(local));
+  if(index<0)return {...local};
+  used.add(index);const remote=records[index];
+  return {...remote,...local,description:local.description||safeText(remote.description)||'',image:local.image||remote.image||remote.icon||''};
+ });
+ records.forEach((row,i)=>{if(!used.has(i))result.push(row)});return result;
+}
+function supplementRoster(catalog){
+ const local=window.DBD_ROSTER_DATA||{};
+ return {...catalog,characters:mergeRosterCatalog(catalog.characters,local.characters,'character'),perks:mergeRosterCatalog(catalog.perks,local.perks,'perk')};
+}
 async function localCatalog(){
  if(!catalogPromise)catalogPromise=(async()=>{
   const fallback=fallbackCatalog();
@@ -127,10 +143,10 @@ async function localCatalog(){
     if(!response.ok)continue;
     const data=await response.json();
     if(!Array.isArray(data.maps)||!data.maps.length)data.maps=fallback.maps||[];
-    return {...fallback,...data,items:mergeItemCatalog(data.items,fallback.items),translations:{...fallback.translations,...(data.translations||{}),items:{...(data.translations?.items||{}),...(fallback.translations?.items||{})}}};
+    return supplementRoster({...fallback,...data,items:mergeItemCatalog(data.items,fallback.items),translations:{...fallback.translations,...(data.translations||{}),items:{...(data.translations?.items||{}),...(fallback.translations?.items||{})}}});
    }catch{}
   }
-  if(Object.values(fallback).some(Array.isArray))return fallback;
+  if(Object.values(fallback).some(Array.isArray))return supplementRoster(fallback);
   throw Error('Локальный каталог недоступен');
  })().catch(error=>{catalogPromise=null;throw error});
  return catalogPromise;
@@ -140,7 +156,7 @@ async function load(){
  const cfg=TYPES[tab];if(!cfg){render();return}
  $('#notice').textContent='Ищем записи в Тумане…';$('#grid').innerHTML='';
  let lastError;
- if(['perks','offerings','maps','addons','items'].includes(tab)){
+ if(['characters','perks','offerings','maps','addons','items'].includes(tab)){
   let local=null;
   try{local=await localCatalog()}catch(error){lastError=error}
   const data=local?arr(local[tab]):[];
@@ -263,7 +279,7 @@ function buildPerkRussianName(p,wanted){
  return curated?curated+' ('+wanted+')':(formatted||label||"Перк");
 }
 function buildPerkOwner(p) { return String(p?.characterName||p?.character_name||p?.character||p?.owner||p?.survivor||p?.killer||""); }
-const LICENSED_PERK_OWNERS = ["Laurie Strode","Quentin Smith","Detective Tapp","Ash Williams","Nancy Wheeler","Steve Harrington","Cheryl Mason","Jill Valentine","Leon Kennedy","Rebecca Chambers","Ada Wong","Ellen Ripley","Pinhead","Alan Wake","Lara Croft"];
+const LICENSED_PERK_OWNERS = ["Laurie Strode","Quentin Smith","Detective Tapp","Ash Williams","Nancy Wheeler","Steve Harrington","Cheryl Mason","Jill Valentine","Leon Kennedy","Rebecca Chambers","Ada Wong","Ellen Ripley","Pinhead","Alan Wake","Lara Croft","Sienna Shaw","The Terrifier"];
 const LICENSED_PERK_NAMES = ["Decisive Strike","Hyperfocus","Chemical Trap","Background Player","Troubleshooter","Champion of Light","Moment of Glory","Invocation: Treacherous Crows"];
 function buildPerkIsPaid(p) {
  const owner=buildPerkOwner(p).toLowerCase();

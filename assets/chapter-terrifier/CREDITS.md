@@ -1,0 +1,1 @@
+Perk artwork sourced from https://github.com/flexeykinDev/dbd-perk-randomizer at revision 51714c7d829424bd83080e767a9141d3726de125. Dead by Daylight imagery belongs to Behaviour Interactive and its licensors.
