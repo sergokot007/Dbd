@@ -7,7 +7,7 @@ const TYPES={
  addons:{title:'Аддоны',label:'ADD-ONS',endpoint:'itemaddons'},
  maps:{title:'Карты',label:'REALM ATLAS',endpoint:'maps'}
 };
-const ALL_TABS=[...Object.keys(TYPES),'builds','mybuilds','tiers','favorites'];
+const ALL_TABS=[...Object.keys(TYPES),'builds','mybuilds','skillcheck','tiers','favorites'];
 function tabFromHash(){const value=decodeURIComponent(location.hash.replace(/^#/,'')).trim();return ALL_TABS.includes(value)?value:'characters'}
 let tab=tabFromHash(),all=[],filter='Все',favorites=[],characterSide='survivor',perkSide='all',buildSide='all',buildGoal='all',itemTypeFilter='all',itemRarityFilter='all',itemEventFilter='all';
 window.__dbdCurrentTab=tab;
@@ -388,6 +388,7 @@ function itemSelect(id,label,value,options){return '<label class="item-filter"><
 function render(){
  if(tab==='maps'&&typeof window.renderMaps==='function'){window.renderMaps();return}
  if(tab==='mybuilds'&&typeof renderMyBuilds==='function'){renderMyBuilds();return}
+ if(tab==='skillcheck'&&typeof window.renderSkillcheck==='function'){window.renderSkillcheck();return}
  if(tab==='builds'){renderBuilds();return}
  if(tab==='tiers'&&typeof renderTierList==='function'){renderTierList();return}
  setGridLayout('');
@@ -466,9 +467,10 @@ window.openDetail=openDetail;
 function switchTab(value,options){
  const next=ALL_TABS.includes(value)?value:'characters';
  const opts=options||{};
+ if(tab==='skillcheck'&&typeof window.stopSkillcheck==='function')window.stopSkillcheck();
  if(typeof closeAllModals==='function')closeAllModals();
  tab=next;window.__dbdCurrentTab=next;filter='Все';
- const search=$('#search');if(search){search.value='';search.placeholder=next==='maps'?'Поиск карт и владений…':'Поиск в Тумане…'}
+ const search=$('#search');if(search){search.value='';search.disabled=next==='skillcheck';search.placeholder=next==='skillcheck'?'Поиск недоступен в тренажёре':next==='maps'?'Поиск карт и владений…':'Поиск в Тумане…'}
  document.querySelectorAll('[data-tab]').forEach(button=>{
   const active=button.dataset.tab===tab;
   button.classList.toggle('active',active);
@@ -487,6 +489,7 @@ function switchTab(value,options){
  }
  if(tab==='builds'){loadBuilds();return}
  if(tab==='mybuilds'){if(typeof loadMyBuilds==='function')loadMyBuilds();else render();return}
+ if(tab==='skillcheck'){render();return}
  if(tab==='tiers'){if(typeof loadTierList==='function')loadTierList();else render();return}
  if(tab==='favorites'){render();return}
  load();
@@ -566,6 +569,7 @@ $('#refresh').addEventListener('click',()=>{
  if(tab==='tiers'&&typeof loadTierList==='function')loadTierList(true);
  else if(tab==='builds')loadBuilds();
  else if(tab==='mybuilds'&&typeof loadMyBuilds==='function')loadMyBuilds();
+ else if(tab==='skillcheck')render();
  else if(tab==='maps')render();
  else if(tab==='favorites')render();
  else load();
