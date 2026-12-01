@@ -497,6 +497,57 @@ assert.equal(document.querySelectorAll('.mybuild-result .mybuild-perk').length,0
 click(el('[data-my-side="killers"]'),'restore killer side');
 assert.equal(document.querySelectorAll('.mybuild-result .mybuild-perk').length,4,'killer manual build persisted');
 
+// Automatic goal-based recommendations for both sides and a universal goal.
+click(el('[data-my-mode="auto"]'),'automatic recommendations');
+for (const side of ['survivors','killers']) {
+  click(el(`[data-my-side="${side}"]`),`auto ${side}`);
+  const owner=side==='survivors'?'Meg Thomas':'The Clown';
+  const check=el(`[data-owned-character="${owner}"]`);
+  if(!check.checked){check.checked=true;check.dispatchEvent(new window.Event('change',{bubbles:true}))}
+  const goals=side==='survivors'?['universal','gens','chase','heal','stealth','rescue']:['universal','slow','chase','info','pressure','endgame'];
+  for(const goal of goals){
+    click(el(`[data-my-task="${goal}"]`),`${side} ${goal} goal`);
+    assert.equal(el('[data-my-mode="auto"]').getAttribute('aria-pressed'),'true','goal opens automatic mode');
+    const resultCards=[...document.querySelectorAll('[data-my-result]')];
+    assert.ok(resultCards.length<=5,'at most five recommendations');
+    for(const card of resultCards){
+      const perks=[...card.querySelectorAll('[data-loadout-name]')].map(x=>x.dataset.loadoutName);
+      assert.ok(perks.length>=1&&perks.length<=4,'one to four available perks');
+      assert.equal(new Set(perks.map(window.dbdNormalizeName)).size,perks.length,'no duplicate perks');
+      if(perks.length<4)assert.match(card.textContent,/Неполная подборка/,'partial builds are identified');
+      for(const n of perks){
+        const p=completeRoster.perks.find(x=>window.dbdNormalizeName(x.nameEn||x.name)===window.dbdNormalizeName(n));
+        assert.ok(p, `${n} exists`);
+        assert.equal(window.eval(`perkRole(${JSON.stringify(p)})`),side==='survivors'?'survivor':'killer',`${n} has correct side`);
+        const owned=p.characterName||p.owner;
+        const selected=[...document.querySelectorAll('[data-owned-character]:checked')].map(x=>window.dbdCharacterKey(x.dataset.ownedCharacter));
+        assert.ok(!owned||window.dbdIsGeneralOwner(owned)||selected.includes(window.dbdCharacterKey(owned)),`${n} belongs to selected character or is general`);
+      }
+    }
+  }
+  assert.ok(document.querySelector('[data-my-task="universal"]'),'universal goal exists for '+side);
+  for(const other of (side==='survivors'?['Dwight Fairfield','Kate Denson','Mikaela Reid']:['The Trapper','The Artist','The Nemesis'])){
+    const input=el(`[data-owned-character="${other}"]`);if(!input.checked){input.checked=true;input.dispatchEvent(new window.Event('change',{bubbles:true}))}
+  }
+  click(el('[data-my-task="universal"]'),'universal recommendations');
+  const results=[...document.querySelectorAll('[data-my-result]')];
+  assert.ok(results.length>1,`${side} gets multiple universal options`);
+  assert.ok(results.some(c=>c.querySelectorAll('[data-loadout-name]').length===4),`${side} has complete options`);
+  const signatures=results.map(c=>[...c.querySelectorAll('[data-loadout-name]')].map(x=>window.dbdNormalizeName(x.dataset.loadoutName)).sort().join('|'));
+  assert.equal(new Set(signatures).size,signatures.length,'recommendations are distinct');
+  const exhaustion=new Set(['Sprint Burst','Lithe','Balanced Landing','Dead Hard','Overcome','Smash Hit','Head On','Dramaturgy','Background Player'].map(window.dbdNormalizeName));
+  for(const c of results)assert.ok([...c.querySelectorAll('[data-loadout-name]')].filter(x=>exhaustion.has(window.dbdNormalizeName(x.dataset.loadoutName))).length<=1,'avoid competing exhaustion perks');
+
+}
+click(el('[data-my-side="survivors"]'),'survivor recommendations');
+click(el('[data-my-task="chase"]'),'survivor chase');
+assert.ok([...document.querySelectorAll('[data-my-result] [data-loadout-name]')].some(x=>x.dataset.loadoutName==='Sprint Burst'),'selected Meg contributes to auto builds');
+const checkedMeg=el('[data-owned-character="Meg Thomas"]');checkedMeg.checked=false;checkedMeg.dispatchEvent(new window.Event('change',{bubbles:true}));
+assert.ok(![...document.querySelectorAll('[data-my-result] [data-loadout-name]')].some(x=>x.dataset.loadoutName==='Sprint Burst'),'unselected Meg excluded immediately');
+click(el('[data-my-mode="manual"]'),'manual mode still works');
+click(el('[data-my-task="universal"]'),'universal goal from manual mode');
+assert.equal(el('[data-my-mode="auto"]').getAttribute('aria-pressed'),'true','goal selection returns to automatic recommendations');
+
 // Reaction checks: official zone percentages, deterministic boundaries and UI lifecycle.
 await openTab('skillcheck');
 assert.equal(document.querySelectorAll('[data-skill-mode]').length,3,'three skill-check modes');

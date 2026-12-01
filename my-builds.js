@@ -4,6 +4,7 @@
  const GENERAL={survivors:['Déjà Vu','Kindred','Lightweight','No One Left Behind','Resilience','Slippery Meat','Spine Chill','This Is Not Happening',"We'll Make It"],killers:['Bitter Murmur','Deerstalker','Hex: No One Escapes Death','Insidious','Iron Grasp','Monstrous Shrine','Sloppy Butcher','Spies from the Shadows','Unrelenting','Whispers']};
  const TASKS={
   survivors:[
+   {id:'universal',title:'Универсальный',desc:'Сочетает ремонт, погоню, информацию и поддержку вместо одной специализации.',known:[],terms:[]},
    {id:'chase',title:'Долгая погоня',desc:'Преимущества для окон, паллет и продления преследования.',terms:['chase','loop','pallet','vault','window','exhaustion','speed','ускор','погон','окн','паллет','прыж'],known:['Windows of Opportunity','Lithe','Sprint Burst','Balanced Landing','Dead Hard','Finesse','Resilience','Made for This','Adrenaline','Quick & Quiet','Dance With Me','Overcome']},
    {id:'gens',title:'Быстрый ремонт',desc:'Скорость ремонта, совместная починка и контроль проверок реакции.',terms:['generator','repair','gen','skill check','toolbox','генератор','ремонт','провер'],known:['Déjà Vu','Prove Thyself','Hyperfocus','Stake Out','Fast Track','Built to Last','Potential Energy','Friendly Competition','Technician','Resilience']},
    {id:'heal',title:'Лечение команды',desc:'Лечение союзников, самовосстановление и поддержка раненых.',terms:['heal','healing','injured','health','леч','ранен','здоров','аптеч'],known:['Botany Knowledge',"We'll Make It",'Empathy','Self-Care',"We'll Make It",'Bite the Bullet','Desperate Measures','Resurgence','Autodidact','Aftercare','Weaving Spiders']},
@@ -12,6 +13,7 @@
    {id:'rescue',title:'Спасение и поддержка',desc:'Безопасные снятия с крюка и помощь команде.',terms:['hook','unhook','protection','heal','крюк','сняти','защит','леч'],known:['Kindred','We\'ll Make It','Borrowed Time','We\'re Gonna Live Forever','Deliverance','Reassurance','Off the Record','Background Player','Guardian','Breakout']}
   ],
   killers:[
+   {id:'universal',title:'Универсальный',desc:'Сочетает поиск, погоню и контроль генераторов.',known:[],terms:[]},
    {id:'slow',title:'Замедление генераторов',desc:'Регресс генераторов, блокировки и давление на ремонт.',terms:['generator','regression','repair','blocked','regress','генератор','регресс','ремонт','блок'],known:['Pop Goes the Weasel','Scourge Hook: Pain Resonance','Deadlock','Corrupt Intervention','Grim Embrace','Eruption','Overcharge','Nowhere to Hide','Call of Brine','Surge','Jolt','Pain Resonance','Hex: Ruin','Thrilling Tremors','Dead Man\'s Switch','No Way Out']},
    {id:'info',title:'Поиск выживших',desc:'Ауры, уведомления и обнаружение следующей цели.',terms:['aura','reveal','notify','loud noise','information','аур','обнаруж','уведом','информац'],known:['Lethal Pursuer','Barbecue & Chilli','Nowhere to Hide','I\'m All Ears','Discordance','A Nurse\'s Calling','Whispers','Bitter Murmur','Surveillance','Thrilling Tremors','Tinkerer','Gearhead','Ultimate Weapon']},
    {id:'chase',title:'Сильная погоня',desc:'Преимущества для преследования и обхода паллет и окон.',terms:['chase','pallet','vault','bloodlust','hit','погон','паллет','окн','удар'],known:['Bamboozle','Spirit Fury','Enduring','Brutal Strength','Hubris','Superior Anatomy','Save the Best for Last','Play with Your Food','I\'m All Ears','Coup de Grâce','Fire Up','Unbound']},
@@ -52,19 +54,38 @@
    const id=key(p.nameEn||p.name||p.id);if(!allowed||!id||unique.has(id))return false;unique.add(id);return true;
   });
  }
- function makeBuild(){
-  const t=TASKS[side].find(x=>x.id===task)||TASKS[side][0],available=availablePerks();
-  const known=t.known.map(key);
-  const scored=available.map((p,i)=>{
-   const n=key([p.nameEn,p.englishName,p.name_en,p.english_name,p.slug,p.id,p.name,p.displayName].join(' '));
-   const body=key([p.description,p.desc,p.effect,perkDescription(p)].join(' '));
-   const exact=known.findIndex(x=>n.includes(x));
-   const termHits=t.terms.filter(x=>body.includes(key(x))||n.includes(key(x))).length;
-   return {p,i,score:(exact>=0?100+(known.length-exact):0)+termHits};
-  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.i-b.i);
-  const picked=[];
-  for(const x of scored){if(picked.length===4)break;if(!picked.some(p=>key(perkName(p))===key(perkName(x.p))))picked.push(x.p)}
-  return {taskData:t,picked,availableCount:available.length,matched:scored.length};
+ const goalMap={survivors:{gens:'gen',chase:'chase',heal:'heal',stealth:'stealth',solo:'universal',rescue:'support',universal:'universal'},killers:{slow:'gen',info:'info',chase:'chase',pressure:'pressure',endgame:'endgame',universal:'universal'}};
+ // Multiple exhaustion perks compete for the same cooldown, so never combine them.
+ const exhaustion=new Set(['Sprint Burst','Lithe','Balanced Landing','Dead Hard','Overcome','Smash Hit','Head On','Dramaturgy','Background Player'].map(key));
+ function perkKey(p){return key((typeof window.dbdRecordEnglish==='function'?window.dbdRecordEnglish(p,'perk'):'')||p.nameEn||p.name||p.id)}
+ function makeBuilds(){
+  const taskData=TASKS[side].find(x=>x.id===task)||TASKS[side][0],available=availablePerks();
+  const index=new Map(available.map(p=>[perkKey(p),p]));
+  const role=side==='survivors'?'survivor':'killer',goal=goalMap[side][taskData.id];
+  const templates=(window.DBD_BUILDS||[]).filter(b=>b.side===role&&b.goal===goal);
+  const candidates=[],seen=new Set();
+  for(const template of templates){
+   const picked=[],missing=[];
+   const add=p=>{if(!p)return false;const id=perkKey(p);
+    if(picked.some(x=>perkKey(x)===id))return false;
+    if(exhaustion.has(id)&&picked.some(x=>exhaustion.has(perkKey(x))))return false;
+    picked.push(p);return true;
+   };
+   template.perks.forEach((name,slot)=>{if(!add(index.get(key(name))))missing.push(slot)});
+   const directCount=picked.length;
+   // Replace missing slots only with another curated template for this same
+   // role and goal. Universals use the corresponding slot to retain variety.
+   for(const slot of missing){
+    const alternatives=templates.flatMap(other=>goal==='universal'?[other.perks[slot]]:[other.perks[slot],...other.perks]).filter(Boolean);
+    for(const name of alternatives)if(add(index.get(key(name))))break;
+   }
+   if(!picked.length)continue;
+   const signature=picked.map(perkKey).sort().join('|');if(seen.has(signature))continue;seen.add(signature);
+   candidates.push({taskData,picked,title:template.title,templateId:template.id,adapted:picked.length>directCount,directCount,availableCount:available.length});
+  }
+  // Complete templates first, then the best-supported partial suggestions.
+  candidates.sort((a,b)=>b.picked.length-a.picked.length||b.directCount-a.directCount);
+  return {taskData,availableCount:available.length,builds:candidates};
  }
  function save(){try{localStorage.setItem(STORE,JSON.stringify(owned));localStorage.setItem(BUILD_STORE,JSON.stringify(manual))}catch(e){}}
  function loadSaved(){try{const x=JSON.parse(localStorage.getItem(STORE)||'{}');owned={survivors:Array.isArray(x.survivors)?x.survivors:[],killers:Array.isArray(x.killers)?x.killers:[]}}catch(e){} try{const x=JSON.parse(localStorage.getItem(BUILD_STORE)||'{}');manual={survivors:Array.isArray(x.survivors)?x.survivors:[],killers:Array.isArray(x.killers)?x.killers:[]}}catch(e){}}
@@ -72,19 +93,26 @@
   const grid=$('#grid');if(!grid||!catalog)return;
   search=$('#search')?.value||'';
   const chars=catalog.characters.filter(c=>isKiller(c)===(side==='killers'));
-  const chosen=new Set(owned[side].map(canonicalKey)),query=key(search),auto=makeBuild(),available=availablePerks();
+  const chosen=new Set(owned[side].map(canonicalKey)),query=key(search),auto=makeBuilds(),available=availablePerks();
   const availableKeys=new Set(available.map(p=>key(p.nameEn||p.name||p.id)));
   const retained=manual[side].filter(n=>availableKeys.has(key(n))).slice(0,4);
   if(retained.length!==manual[side].length){manual[side]=retained;save()}
-  const build=buildMode==='auto'?auto:{...auto,picked:manual[side].map(n=>available.find(p=>key(p.nameEn||p.name||p.id)===key(n))).filter(Boolean)};
+  const selected=manual[side].map(n=>available.find(p=>key(p.nameEn||p.name||p.id)===key(n))).filter(Boolean);
+  const build={taskData:auto.taskData,availableCount:auto.availableCount,picked:selected};
   $('#sectionTitle').textContent='Мои персонажи';$('#sectionLabel').textContent='MY UNLOCKED ROSTER';
   $('#filters').innerHTML='<div class="mybuild-side"><button data-my-side="survivors" class="'+(side==='survivors'?'active':'')+'">Выжившие</button><button data-my-side="killers" class="'+(side==='killers'?'active':'')+'">Убийцы</button></div><div class="mybuild-task-label">Задача для билда</div><div class="mybuild-tasks">'+TASKS[side].map(t=>'<button data-my-task="'+t.id+'" class="'+(task===t.id?'active':'')+'">'+esc(t.title)+'</button>').join('')+'</div>';
   $('#notice').textContent='Отмечено персонажей: '+owned[side].length+' • доступно перков: '+build.availableCount;
   if(typeof setGridLayout==='function')setGridLayout('mybuild-layout');else grid.className='grid mybuild-layout';
   const roster='<section class="mybuild-roster"><div class="mybuild-roster-head"><h3>Твои '+(side==='killers'?'убийцы':'выжившие')+'</h3><span>'+owned[side].length+' выбрано</span></div><p>Отметь персонажей, чьи уникальные перки открыты на аккаунте. Выбор сохранится на этом устройстве.</p><div class="mybuild-character-list">'+chars.filter(c=>!query||key(charName(c)+' '+formattedName(c,'character')).includes(query)).map(c=>{const n=charName(c),on=chosen.has(canonicalKey(n)),img=imageOf(c);return '<label class="mybuild-character '+(on?'selected':'')+'"><input type="checkbox" data-owned-character="'+esc(n)+'" '+(on?'checked':'')+'><span class="mybuild-check">'+(on?'✓':'')+'</span>'+picture(img,{className:'mybuild-character-art',alt:'',fallback:'./assets/ui/asset-fallback.webp',label:'✣'})+'<span class="mybuild-character-name">'+esc(formattedName(c,'character'))+'</span></label>'}).join('')||'<div class="empty">Персонажи не найдены.</div>'+'</div></section>';
-  const cards=build.picked.map(p=>{const img=imageOf(p);return '<article class="mybuild-perk"><div class="mybuild-perk-image">'+picture(img,{className:'mybuild-perk-art',alt:'',fallback:'./assets/ui/asset-fallback.webp',label:'✣'})+'</div><div><b><button type="button" class="build-perk-link" data-loadout-type="perk" data-loadout-name="'+esc(p.nameEn||p.name||p.id)+'">'+esc(perkName(p))+'</button></b><small>'+esc(ownerDisplay(perkOwner(p)))+'</small><p>'+esc(perkDescription(p)||'Описание отсутствует в каталоге.')+'</p></div></article>'}).join('');
-  const empty=buildMode==='manual'?'Выбери до четырёх доступных перков ниже.':!owned[side].length?'Сначала отметь открытых персонажей.':!build.availableCount?'Для выбранных персонажей не удалось сопоставить доступные перки в каталоге.':!build.picked.length?'В базе пока нет надёжного совпадения перков с этой задачей. Не буду подставлять случайные перки.':'';
-  const buildHtml='<section class="mybuild-result"><div class="mybuild-result-top"><div><span class="eyebrow">PERSONAL LOADOUT</span><h3>'+esc(buildMode==='manual'?'Свой билд':build.taskData.title)+'</h3>'+'<p>'+esc(build.taskData.desc)+'</p>'+(buildMode==='auto'?'<small>Автоматический подбор по задаче; не оценка силы и не гарантия синергии.</small>':'<small>Выбирай до четырёх доступных перков; выбор сохраняется отдельно для каждой стороны.</small>')+'</div><button type="button" data-my-copy '+(!build.picked.length?'disabled':'')+'>Копировать</button></div><div class="mybuild-perks">'+(cards||'<p class="mybuild-empty">'+esc(empty)+'</p>')+'</div><div class="mybuild-foot">'+build.picked.length+' из 4 перков '+(buildMode==='auto'?'подобрано':'выбрано')+' · '+build.availableCount+' доступно'+(buildMode==='auto'?' · '+build.matched+' совпадений по задаче':'')+'</div></section>'; 
+  const perkCards=picked=>picked.map(p=>{const img=imageOf(p);return '<article class="mybuild-perk"><div class="mybuild-perk-image">'+picture(img,{className:'mybuild-perk-art',alt:'',fallback:'./assets/ui/asset-fallback.webp',label:'✣'})+'</div><div><b><button type="button" class="build-perk-link" data-loadout-type="perk" data-loadout-name="'+esc(p.nameEn||p.name||p.id)+'">'+esc(perkName(p))+'</button></b><small>'+esc(ownerDisplay(perkOwner(p)))+'</small><p>'+esc(perkDescription(p)||'Описание отсутствует в каталоге.')+'</p></div></article>'}).join('');
+  function buildCard(b,index){
+   const manualMode=buildMode==='manual',partial=b.picked.length<4;
+   const title=manualMode?'Свой билд':(b.adapted?'Адаптация: ':'')+b.title;
+   const description=manualMode?'Выбирай до четырёх доступных навыков.':(partial?'Неполная подборка: найдено только '+b.picked.length+' подходящих навыков. Отметь больше персонажей.':(b.adapted?'Недоступные навыки заменены другими из подборок для этой цели. Сочетание предварительное.':'Все четыре навыка доступны из выбранных персонажей или общих навыков.'));
+   const empty=manualMode?'Выбери до четырёх доступных перков ниже.':'Для этой задачи пока нет подходящих открытых навыков.';
+   return '<section class="mybuild-result" data-my-result="'+index+'"><div class="mybuild-result-top"><div><span class="eyebrow">'+(manualMode?'PERSONAL LOADOUT':'ПОДБОР ПО ЗАДАЧЕ')+'</span><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p></div><button type="button" data-my-copy="'+index+'" '+(!b.picked.length?'disabled':'')+'>Копировать</button></div><div class="mybuild-perks">'+(perkCards(b.picked)||'<p class="mybuild-empty">'+esc(empty)+'</p>')+'</div><div class="mybuild-foot">'+b.picked.length+' из 4 навыков · '+b.availableCount+' доступно</div></section>';
+  }
+  const buildHtml=buildMode==='manual'?buildCard(build,0):'<div class="mybuild-auto-summary"><h3>'+esc(auto.taskData.title)+'</h3><p>'+esc(auto.taskData.desc)+'</p><small>Подбор по тематическим сборкам: недостающие навыки могут заменяться другими под ту же цель. Учитываются только общие навыки и навыки отмеченных персонажей. Частичные варианты не готовы к использованию; сила и синергия зависят от матча.</small></div>'+(auto.builds.length?auto.builds.map(buildCard).join(''):'<div class="mybuild-result"><p class="mybuild-empty">Подходящих доступных навыков для этой задачи пока нет. Отметь больше персонажей или выбери другую задачу.</p></div>');
   const modeControls='<div class="mybuild-mode"><button type="button" data-my-mode="auto" class="'+(buildMode==='auto'?'active':'')+'" aria-pressed="'+(buildMode==='auto')+'">Автоподбор</button><button type="button" data-my-mode="manual" class="'+(buildMode==='manual'?'active':'')+'" aria-pressed="'+(buildMode==='manual')+'">Собрать вручную</button></div>';
   const options=buildMode==='manual'?'<section class="mybuild-pool"><h3>Доступные перки</h3><p>Общие перки и перки отмеченных персонажей. Неоткрытые перки не показываются.</p><div class="mybuild-pool-grid">'+available.map(p=>{const en=p.nameEn||p.name||p.id,selected=manual[side].some(n=>key(n)===key(en));return '<button type="button" class="mybuild-pool-perk '+(selected?'active':'')+'" data-my-perk="'+esc(en)+'" aria-pressed="'+selected+'" '+(!selected&&manual[side].length>=4?'disabled':'')+'>'+picture(imageOf(p),{className:'build-perk-icon',alt:'',fallback:'./assets/ui/asset-fallback.webp',label:'✣'})+'<span>'+esc(perkName(p))+'<small>'+esc(ownerDisplay(perkOwner(p)))+'</small></span></button>'}).join('')+'</div></section>':'';
   grid.innerHTML='<div class="mybuild-main">'+roster+'<div>'+modeControls+buildHtml+options+'</div></div>';
@@ -93,10 +121,14 @@
  document.addEventListener('change',e=>{const input=e.target.closest('[data-owned-character]');if(input&&tab==='mybuilds'){const n=input.dataset.ownedCharacter;owned[side]=input.checked?[...owned[side].filter(x=>canonicalKey(x)!==canonicalKey(n)),n]:owned[side].filter(x=>canonicalKey(x)!==canonicalKey(n));save();render()}});
  document.addEventListener('click',e=>{
   const s=e.target.closest('[data-my-side]');if(s&&tab==='mybuilds'){side=s.dataset.mySide;task=TASKS[side][0].id;render();return}
-  const t=e.target.closest('[data-my-task]');if(t&&tab==='mybuilds'){task=t.dataset.myTask;render();return}
+  const t=e.target.closest('[data-my-task]');if(t&&tab==='mybuilds'){task=t.dataset.myTask;buildMode='auto';render();return}
   const mode=e.target.closest('[data-my-mode]');if(mode&&tab==='mybuilds'){buildMode=mode.dataset.myMode;render();return}
   const item=e.target.closest('[data-my-perk]');if(item&&tab==='mybuilds'){const en=item.dataset.myPerk,k=key(en),exists=manual[side].some(n=>key(n)===k);if(exists)manual[side]=manual[side].filter(n=>key(n)!==k);else if(manual[side].length<4)manual[side].push(en);save();render();return}
-  if(e.target.closest('[data-my-copy]')&&tab==='mybuilds'){const b=makeBuild();if(buildMode==='manual')b.picked=manual[side].map(n=>availablePerks().find(p=>key(p.nameEn||p.name||p.id)===key(n))).filter(Boolean);const value=b.taskData.title+'\n'+b.picked.map(perkName).join('\n');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>{$('[data-my-copy]').textContent='Скопировано ✓'}).catch(()=>{});return}
+  const copy=e.target.closest('[data-my-copy]');if(copy&&tab==='mybuilds'){
+   const auto=makeBuilds(),index=Number(copy.dataset.myCopy),picked=buildMode==='manual'?manual[side].map(n=>availablePerks().find(p=>key(p.nameEn||p.name||p.id)===key(n))).filter(Boolean):(auto.builds[index]?.picked||[]);
+   const value=(buildMode==='manual'?'Свой билд':auto.taskData.title)+'\n'+picked.map(perkName).join('\n');
+   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>{copy.textContent='Скопировано ✓'}).catch(()=>{copy.textContent='Не удалось скопировать'});return
+  }
  });
  window.renderMyBuilds=render;window.loadMyBuilds=init;
 })();
