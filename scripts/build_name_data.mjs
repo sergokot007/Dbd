@@ -260,6 +260,23 @@ for (const [short, iconPath] of Object.entries(sourceCharacters)) {
     if (aliasKey) characterIcons[aliasKey] = local;
   }
 }
+// Exact full-name aliases published by the full character catalog. Do not
+// infer identity from first names: different characters can share a name.
+const publishedCharacterAliases = {
+ 'Aurora Stardotter':'Aurora', 'Shane Wiigwaas':'Shane', 'Kwon Tae-young':'Kwon',
+ 'Dustin Henderson':'Dustin', 'Vee Boonyasak':'Vee', 'Michonne Grimes':'Michonne',
+ 'Rick Grimes':'Rick', 'Orela Rose':'Orela', 'Taurie Cain':'Taurie',
+ 'Trevor Belmont':'Trevor', 'Aestri Yazar':'Aestri', 'Sable Ward':'Sable',
+ 'Alan Wake':'Alan', 'Ellen Ripley':'Ellen', 'Thalita Lyra':'Thalita',
+ 'Vittorio Toscano':'Vittorio', 'Ada Wong':'Ada', 'Haddie Kaur':'Haddie',
+ 'Yoichi Asakawa':'Yoichi', 'Jonah Vasquez':'Jonah', 'Lee Yun-jin':'Yun-Jin',
+ 'Élodie Rakoto':'Élodie', 'Cheryl Mason':'Cheryl', 'Leon S. Kennedy':'Leon Scott Kennedy'
+};
+for (const [alias, short] of Object.entries(publishedCharacterAliases)) {
+  const key = canonicalFromAlias(short);
+  if (!key || !characters.has(key)) throw new Error(`Unknown character alias target: ${alias} -> ${short}`);
+  addAlias(alias, key);
+}
 // Curated fallback portraits cover any canonical entry that has no upstream
 // key. They remain a last resort, not the primary owner-chip artwork.
 for (const record of fallbackCharacters) {
