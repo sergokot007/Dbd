@@ -118,7 +118,7 @@ assertRuEn(window.dbdCharacterRecord('David Tapp')?.displayName, 'synthetic owne
 // Every primary tab renders and owns the correct grid layout.
 const layouts = {
   characters: '', perks: '', items: '', addons: '', offerings: '',
-  maps: 'map-grid', builds: 'build-grid', mybuilds: 'mybuild-layout', tiers: 'tier-grid', favorites: ''
+  maps: 'map-grid', builds: 'build-grid', mybuilds: 'mybuild-layout', skillcheck: 'skill-layout', tiers: 'tier-grid', favorites: ''
 };
 for (const tab of Object.keys(layouts)) {
   await openTab(tab);
@@ -474,6 +474,72 @@ assert.match(el('#notice').textContent, /Отмечено персонажей: 
 const myPerkName = document.querySelector('.mybuild-perk b');
 if (myPerkName) assertRuEn(myPerkName.textContent, 'my-builds generated perk name');
 
+// Manual builds use only selected characters and correctly separate sides.
+click(el('[data-my-mode="manual"]'), 'manual build mode');
+let choices=[...document.querySelectorAll('[data-my-perk]')];
+assert.ok(choices.length>=4,'killer manual perk pool');
+assert.ok(!choices.some(c=>c.dataset.myPerk==='Sprint Burst'),'survivor perks excluded from killer builder');
+for(let i=0;i<4;i++)click([...document.querySelectorAll('[data-my-perk]:not(:disabled):not(.active)')][0], 'select killer perk');
+assert.equal(document.querySelectorAll('.mybuild-result .mybuild-perk').length,4,'four manual perks selected');
+assert.ok([...document.querySelectorAll('[data-my-perk]:not(.active)')].every(c=>c.disabled),'fifth perk blocked');
+click(el('[data-my-side="survivors"]'),'manual survivor side');
+assert.equal(document.querySelectorAll('.mybuild-result .mybuild-perk').length,0,'manual selections are independent by side');
+let meg=el('[data-owned-character="Meg Thomas"]');meg.checked=true;meg.dispatchEvent(new window.Event('change',{bubbles:true}));
+assert.ok(document.querySelector('[data-my-perk="Sprint Burst"]'),'selected survivor unlocks her perks');
+assert.equal(document.querySelector('[data-my-perk="Bamboozle"]'),null,'killer perks excluded from survivor builder');
+click(el('[data-my-perk="Sprint Burst"]'),'select Meg perk');
+assert.equal(document.querySelectorAll('.mybuild-result .mybuild-perk').length,1);
+await openTab('builds');await openTab('mybuilds');
+assert.ok(document.querySelector('[data-my-perk="Sprint Burst"].active'),'manual choice persists after leaving');
+meg=el('[data-owned-character="Meg Thomas"]');meg.checked=false;meg.dispatchEvent(new window.Event('change',{bubbles:true}));
+assert.equal(document.querySelector('[data-my-perk="Sprint Burst"]'),null,'unselected character perk removed from pool');
+assert.equal(document.querySelectorAll('.mybuild-result .mybuild-perk').length,0,'unavailable perk removed from build');
+click(el('[data-my-side="killers"]'),'restore killer side');
+assert.equal(document.querySelectorAll('.mybuild-result .mybuild-perk').length,4,'killer manual build persisted');
+
+// Reaction checks: official zone percentages, deterministic boundaries and UI lifecycle.
+await openTab('skillcheck');
+assert.equal(document.querySelectorAll('[data-skill-mode]').length,3,'three skill-check modes');
+const {modes,judge,points}=window.DBD_SKILLCHECK;
+assert.equal(modes.repair.duration,1100);assert.equal(modes.repair.great,3);assert.equal(modes.repair.good,13);
+assert.equal(modes.hard.duration,1000);assert.equal(modes.hard.great,5);assert.equal(modes.hard.good,0);
+assert.equal(modes.ds.duration,1100);assert.equal(modes.ds.great,7);assert.equal(modes.ds.min,240);
+assert.equal(judge(119.9,120,modes.repair),'miss');assert.equal(judge(120,120,modes.repair),'great');
+assert.equal(judge(131,120,modes.repair),'good');assert.equal(judge(180,120,modes.repair),'miss');
+assert.equal(judge(139,120,modes.hard),'miss');assert.equal(points('good'),1);assert.equal(points('great'),3);assert.equal(points('miss'),0);
+click(el('[data-skill-sound]'),'mute trainer');
+click(el('[data-skill-start]'),'start trainer');
+assert.equal(el('[data-skill-start]').textContent,'Остановить');
+click(el('[data-skill-hit]'),'early hit ignored');
+assert.match(el('#skill-stats').textContent,/Очки: 0/);
+await tick(550);
+assert.ok(el('#skill-dial').classList.contains('visible'),'warning followed by animated dial');
+// Drive the actual scoring handler with a deterministic browser clock.
+click(el('[data-skill-start]'),'stop before clock test');
+const realNow=window.performance.now.bind(window.performance), realRaf=window.requestAnimationFrame, realCancel=window.cancelAnimationFrame;
+let fakeNow=10000;
+Object.defineProperty(window.performance,'now',{configurable:true,value:()=>fakeNow});
+window.requestAnimationFrame=()=>1;window.cancelAnimationFrame=()=>{};
+async function hitAtOffset(offset){
+ click(el('[data-skill-start]'),'start scored round');await tick(530);
+ const rotation=el('#skill-great').getAttribute('transform');
+ const start=Number(rotation.match(/rotate\(([-.0-9]+)/)[1])+90;
+ fakeNow+=1100*(start+offset)/360;
+ click(el('[data-skill-hit]'),'score skill check');
+}
+await hitAtOffset(5);assert.match(el('#skill-stats').textContent,/Очки: 3/,'great awards three points');
+click(el('[data-skill-start]'),'stop after great');
+await hitAtOffset(15);assert.match(el('#skill-stats').textContent,/Очки: 1/,'good awards one point');
+click(el('[data-skill-start]'),'stop after good');
+await hitAtOffset(-2);assert.match(el('#skill-stats').textContent,/Очки: 0.*Промахи: 1/,'miss awards zero points');
+click(el('[data-skill-start]'),'stop after miss');
+Object.defineProperty(window.performance,'now',{configurable:true,value:realNow});window.requestAnimationFrame=realRaf;window.cancelAnimationFrame=realCancel;
+click(el('[data-skill-mode="ds"]'),'select decisive strike');
+assert.ok(el('[data-skill-mode="ds"]').classList.contains('active'));assert.match(el('#notice').textContent,/Decisive Strike/);
+click(el('[data-skill-start]'),'start DS');await openTab('characters');
+await tick(550);
+assert.equal(window.__dbdCurrentTab,'characters','leaving trainer stops timers');
+
 // Hero route link and browser Back between tabs.
 await openTab('characters');
 click(el('[data-route="maps"]'), 'hero map route');
@@ -482,7 +548,7 @@ popstate({ tab: 'perks', modalDepth: 0 });
 await waitFor(() => window.__dbdCurrentTab === 'perks', 'browser Back to perks');
 
 // Refresh is safe in every section (it used to call load() with an undefined TYPES entry).
-for (const tab of ['characters', 'perks', 'items', 'addons', 'offerings', 'maps', 'builds', 'mybuilds', 'tiers', 'favorites']) {
+for (const tab of ['characters', 'perks', 'items', 'addons', 'offerings', 'maps', 'builds', 'mybuilds', 'skillcheck', 'tiers', 'favorites']) {
   await openTab(tab);
   click(el('#refresh'), `refresh ${tab}`);
   await tick(110);
@@ -490,5 +556,5 @@ for (const tab of ['characters', 'perks', 'items', 'addons', 'offerings', 'maps'
 }
 
 assert.deepEqual(errors, [], 'no runtime errors');
-console.log('✓ Runtime smoke test passed: 10 tabs, RU (EN) names, local owner portraits, perk-to-character navigation, favorites, modal stack, map viewer, hero route, browser Back and refresh.');
+console.log('✓ Runtime smoke test passed: 11 tabs, RU (EN) names, local owner portraits, perk-to-character navigation, favorites, modal stack, map viewer, hero route, browser Back and refresh.');
 await dom.window.close();

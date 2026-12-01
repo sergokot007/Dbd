@@ -386,3 +386,14 @@ img.build-perk-icon,.build-perk-icon.picture-fallback{display:block;width:100%;h
 .build-goal-heading span{font-size:10px;letter-spacing:2px;color:#c64a50}
 .build-goal-heading h3{font:700 26px 'Barlow Condensed',sans-serif;margin:5px 0}
 .build-goal-heading p{color:#aaa;font-size:12px;margin:0}
+
+/* Personal build picker and reaction trainer */
+.mybuild-mode{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.mybuild-mode button,.skill-controls button{border:1px solid #614047;background:#231e24;color:#eee;padding:11px 15px;border-radius:3px}
+.mybuild-mode button.active,.skill-controls button[data-skill-hit]{background:#762d35;border-color:#c64a50}
+.mybuild-pool{margin-top:16px;padding:16px;background:#19181e;border:1px solid #42343a}
+.mybuild-pool h3{margin:0;font:700 24px 'Barlow Condensed',sans-serif}.mybuild-pool p{font-size:12px;color:#aaa;line-height:1.5}
+.mybuild-pool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px;max-height:460px;overflow:auto}
+.mybuild-pool-perk{display:flex;gap:8px;align-items:center;text-align:left;background:#221f26;border:1px solid #44343c;color:#eee;padding:8px;min-width:0}.mybuild-pool-perk.active{border-color:#d66b70;background:#50262d}.mybuild-pool-perk:disabled{opacity:.45}.mybuild-pool-perk span{font-size:11px}.mybuild-pool-perk small{display:block;color:#aaa;margin-top:4px}
+.skill-layout{grid-template-columns:1fr}.skill-panel{text-align:center;background:linear-gradient(145deg,#1f1c23,#111116);border:1px solid #483039;padding:clamp(18px,4vw,36px);border-radius:5px}.skill-stats{color:#e5c9a0;font-weight:700;font-size:14px}.skill-arena{min-height:320px;display:grid;place-items:center;background:radial-gradient(circle,#3a303880,transparent 65%)}
+#skill-dial{width:min(72vw,300px);opacity:.16;transition:opacity .12s}#skill-dial.visible{opacity:1}.skill-ring{fill:#0b0b0bcc;stroke:#777;stroke-width:13}.skill-good,.skill-great{fill:none;stroke-width:14;stroke-linecap:butt}.skill-good{stroke:#bdbdbdbb}.skill-great{stroke:#fff}.skill-key-bg{fill:#17171b;stroke:#e6e6e6;stroke-width:2}.skill-key{fill:white;font:700 13px sans-serif}#skill-needle{transform-origin:150px 150px;fill:#df3537}.skill-needle-line{fill:none;stroke:#df3537;stroke-width:2}.skill-result{min-height:25px;font-size:14px}.skill-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0}.skill-controls button:disabled{opacity:.4}.skill-note{max-width:660px;margin:18px auto 0;color:#aaa;line-height:1.6;font-size:11px}

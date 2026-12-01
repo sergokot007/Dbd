@@ -1,10 +1,11 @@
 /* Offline-first shell for the static DBD Fog Companion. */
-const CACHE='dbd-fog-v73';
+const CACHE='dbd-fog-v74';
 const CORE=[
  './','./index.html','./style.css','./manifest.webmanifest',
  './ui.js','./maps-data.js','./fallback-data.js','./names-data.js','./name-utils.js','./roster-data.js','./maps.js',
  './builds-data.js','./app.js','./character-details.js','./tier-list.js','./perk-build-links.js',
- './my-builds.js','./perk-interactions.js',
+ './my-builds.js','./skillcheck.js','./perk-interactions.js',
+ './assets/skillcheck/advertise2.mp3','./assets/skillcheck/good.mp3','./assets/skillcheck/great.mp3','./assets/skillcheck/failed.ogg',
  './assets/ui/hero-fog.webp','./assets/ui/map-fallback.webp','./assets/ui/asset-fallback.webp',
  './assets/icons/icon-192.png','./assets/icons/icon-512.png','./assets/icons/icon-maskable-512.png',
  './assets/chapter-terrifier/best-gift-ever.webp','./assets/chapter-terrifier/shared-trauma.webp','./assets/chapter-terrifier/valkyrie-s-rage.webp',

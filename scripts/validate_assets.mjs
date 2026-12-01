@@ -74,6 +74,10 @@ for (const file of coreFiles) {
   assert(exists(file), `service worker core file ${file} exists`);
 }
 for (const file of ['./names-data.js', './name-utils.js']) assert(coreFiles.includes(file), `service worker caches ${file}`);
+for (const file of ['./skillcheck.js','./assets/skillcheck/advertise2.mp3','./assets/skillcheck/good.mp3','./assets/skillcheck/great.mp3','./assets/skillcheck/failed.ogg']) {
+  assert(exists(file) && coreFiles.includes(file), `offline skill-check asset ${file}`);
+}
+assert(exists('assets/skillcheck/CREDITS.md'), 'skill-check audio source and rights recorded');
 const itemRows = JSON.parse(read('data/items.json'));
 assert(itemRows.length >= 20, 'bundled item source has at least 20 entries');
 for (const item of itemRows) {
