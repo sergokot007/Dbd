@@ -1,5 +1,5 @@
 /* Offline-first shell for the static DBD Fog Companion. */
-const CACHE='dbd-fog-v72';
+const CACHE='dbd-fog-v73';
 const CORE=[
  './','./index.html','./style.css','./manifest.webmanifest',
  './ui.js','./maps-data.js','./fallback-data.js','./names-data.js','./name-utils.js','./roster-data.js','./maps.js',

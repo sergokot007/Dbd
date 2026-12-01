@@ -61,7 +61,7 @@ function tierEnsureCompleteRoster(){
   const en=String((typeof window.dbdRecordEnglish==="function"?window.dbdRecordEnglish(ch,"character"):"")||ch.nameEn||ch.englishName||ch.name_en||ch.english_name||ch.name||ch.displayName||ch.title||"").trim();
   if(!en)continue;
   const side=tierCharacterSide(ch),list=DBD_TIER_DATA[side];
-  if(list.some(x=>tierNorm(x.en)===tierNorm(en)))continue;
+  if(list.some(x=>(typeof window.dbdCharacterKey==='function'?window.dbdCharacterKey(x.en)===window.dbdCharacterKey(ch):tierNorm(x.en)===tierNorm(en))))continue;
   const owned=(Array.isArray(allPerks)?allPerks:[]).filter(p=>{
    const owner=String(p.characterName||p.character_name||p.character||p.owner||p.survivor||p.killer||"");
    return owner&&(typeof window.dbdCharacterKey==="function"?window.dbdCharacterKey(owner)===window.dbdCharacterKey(en):tierNorm(owner)===tierNorm(en));

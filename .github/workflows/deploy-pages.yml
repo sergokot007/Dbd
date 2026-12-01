@@ -50,6 +50,7 @@ jobs:
           trap 'kill "$SERVER_PID" 2>/dev/null || true; rm -rf node_modules' EXIT
           sleep 1
           node scripts/runtime_test.mjs
+          DBD_TEST_FULL=1 node scripts/runtime_test.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -3,6 +3,8 @@
 // Start a static server first: python3 -m http.server 8080 --bind 0.0.0.0
 import assert from 'node:assert/strict';
 import jsdom from 'jsdom';
+import fs from 'node:fs';
+import vm from 'node:vm';
 const { JSDOM, VirtualConsole, requestInterceptor } = jsdom;
 
 const BASE = process.env.DBD_TEST_URL || 'http://localhost:8080/';
@@ -26,6 +28,22 @@ const resources = {
   ]
 };
 
+// Reproduce the published-catalog + bundled-roster duplication with full
+// English names, short owner aliases and duplicate published records.
+const publishedAliases = {
+ 'Aurora':'Aurora Stardotter','Shane':'Shane Wiigwaas','Kwon':'Kwon Tae-young',
+ 'Dustin':'Dustin Henderson','Vee':'Vee Boonyasak','Michonne':'Michonne Grimes',
+ 'Rick':'Rick Grimes','Orela':'Orela Rose','Taurie':'Taurie Cain','Trevor':'Trevor Belmont',
+ 'Aestri':'Aestri Yazar','Sable':'Sable Ward','Alan':'Alan Wake','Ellen':'Ellen Ripley',
+ 'Thalita':'Thalita Lyra','Vittorio':'Vittorio Toscano','Ada':'Ada Wong','Haddie':'Haddie Kaur',
+ 'Yoichi':'Yoichi Asakawa','Jonah':'Jonah Vasquez','Yun-Jin':'Lee Yun-jin',
+ 'Élodie':'Élodie Rakoto','Cheryl':'Cheryl Mason','Leon Scott Kennedy':'Leon S. Kennedy'
+};
+const fixtureContext={window:{}};
+vm.runInNewContext(fs.readFileSync('roster-data.js','utf8'), fixtureContext);
+const sourceRoster=fixtureContext.window.DBD_ROSTER_DATA.characters;
+const fixtureCharacters=sourceRoster.map(c=>({id:(publishedAliases[c.nameEn]||c.nameEn).toLowerCase().replace(/[^a-z0-9]+/g,'-'),name:publishedAliases[c.nameEn]||c.nameEn,category:c.role==='killer'?'killers':'survivors',description:'Published biography',source:'https://dbd.source.gs/'+(c.role==='killer'?'killers/':'survivors/')}));
+fixtureCharacters.push({...fixtureCharacters.find(x=>x.name==='Aurora Stardotter')});
 const dom = await JSDOM.fromURL(BASE, {
   runScripts: 'dangerously',
   resources,
@@ -33,7 +51,7 @@ const dom = await JSDOM.fromURL(BASE, {
   virtualConsole,
   beforeParse(window) {
     // Keep the test offline and deterministic: no published full catalog, no live API.
-    window.fetch = async () => ({ ok: false, status: 404, json: async () => ({}) });
+    window.fetch = async url => process.env.DBD_TEST_FULL && String(url).includes('catalog-data.json') ? ({ok:true,json:async()=>({characters:fixtureCharacters})}) : ({ ok: false, status: 404, json: async () => ({}) });
     window.scrollTo = () => {};
     window.history.back = () => {};
     window.addEventListener('error', event => errors.push('window error: ' + (event.message || event.error?.message || 'unknown')));
@@ -116,6 +134,31 @@ for (const tab of Object.keys(layouts)) {
   if (layouts[tab]) assert.ok(el('#grid').classList.contains(layouts[tab]), `${tab} grid class`);
   else assert.ok(!/map-grid|build-grid|tier-grid|mybuild-layout/.test(el('#grid').className), `${tab} grid is clean`);
 }
+
+// The same deduplicated roster feeds the main menu, tiers and personal builds.
+const completeRoster = await window.eval('localCatalog()');
+assert.equal(completeRoster.characters.length, sourceRoster.length, 'no duplicates when full and bundled catalogs overlap');
+const characterKeys = completeRoster.characters.map(c=>window.dbdCharacterKey(c));
+assert.equal(new Set(characterKeys).size, characterKeys.length, 'all canonical characters appear once');
+for (const [short, full] of Object.entries(publishedAliases)) assert.equal(window.dbdCharacterKey(short),window.dbdCharacterKey(full), `${full} resolves to ${short}`);
+const unknowns = window.eval(`mergeCharacterCatalog([{name:'Alex Alpha',role:'survivor'},{name:'Alex Beta',role:'survivor'}],[])`);
+assert.equal(unknowns.length,2,'unrelated unknown characters with the same first name stay separate');
+assert.equal(window.dbdCharacterKey('The Unknown') === window.dbdCharacterKey('The Terrifier'), false, 'distinct killers stay separate');
+window.eval(`favorites=[{key:'characters:aurora-stardotter',sourceTab:'characters',data:{id:'aurora-stardotter',nameEn:'Aurora Stardotter'}},{key:'characters:aurora',sourceTab:'characters',data:{id:'aurora',nameEn:'Aurora'}},{key:'items:flashlight',sourceTab:'items',data:{id:'flashlight'}}];normalizeFavoriteCharacters(${JSON.stringify(completeRoster.characters)})`);
+assert.equal(window.eval('favorites.length'),2,'old duplicate character favorites are consolidated');
+assert.equal(window.eval("favorites.find(f=>f.sourceTab==='characters').key"), 'characters:aurora', 'favorite points to canonical catalog card');
+assert.equal(window.eval("favorites.find(f=>f.sourceTab==='items').key"), 'items:flashlight', 'other favorites preserved');
+window.eval('favorites=[];updateFav()');
+await openTab('characters');
+assert.equal(document.querySelectorAll('[data-character-side]').length,2,'only two character filters');
+for (const side of ['survivor','killer']) {
+  click(el(`[data-character-side="${side}"]`),side);
+  const cards=[...document.querySelectorAll('#grid .character-card')];
+  assert.equal(cards.length,completeRoster.characters.filter(c=>window.eval(`characterRole(${JSON.stringify(c)})`)===side).length, `${side} roster count`);
+  assert.ok(cards.every(c=>c.dataset.characterRole===side),`${side} excludes other role`);
+  assert.equal(new Set(cards.map(c=>c.querySelector('h3').textContent)).size,cards.length,`${side} visible names are unique`);
+}
+click(el('[data-character-side="survivor"]'),'return to survivors');
 
 // Favorites preserve their source section and can be opened from another tab.
 await openTab('characters');
@@ -400,6 +443,7 @@ await openTab('tiers');
 await waitFor(() => document.querySelector('[data-tier-character="Sienna Shaw"]'), 'new survivor tier');
 assert.match(el('[data-tier-character="Sienna Shaw"]').textContent, /Не оценён/, 'new survivor is not given a fabricated grade');
 assert.ok(document.querySelectorAll('.tier-card').length > 10, 'tier cards');
+assert.equal(new Set([...document.querySelectorAll('.tier-card')].map(c=>window.dbdCharacterKey(c.dataset.tierCharacter))).size,document.querySelectorAll('.tier-card').length,'survivor tier identities unique');
 assertRuEn(el('.tier-character-link').textContent, 'tier character name');
 const tierPerkName = document.querySelector('.tier-perk');
 if (tierPerkName) assertRuEn(tierPerkName.textContent, 'tier perk name');
@@ -410,12 +454,14 @@ assert.ok(document.querySelector('[data-tier-rank].active'), 'tier rank active')
 click(el('[data-tier-side="killers"]'), 'killer tier side');
 await tick(40);
 assert.ok(document.querySelector('[data-tier-side="killers"].active'), 'killer tier active');
+assert.equal(new Set([...document.querySelectorAll('.tier-card')].map(c=>window.dbdCharacterKey(c.dataset.tierCharacter))).size,document.querySelectorAll('.tier-card').length,'killer tier identities unique');
 await openTab('mybuilds');
 assert.ok(el('.mybuild-main'), 'personal builder');
 assertRuEn(el('.mybuild-character-name').textContent, 'my-builds roster name');
 click(el('[data-my-side="killers"]'), 'mybuild killers');
 await tick(40);
 assert.ok(document.querySelector('[data-my-side="killers"].active'), 'mybuild side active');
+assert.equal(new Set([...document.querySelectorAll('[data-owned-character]')].map(c=>window.dbdCharacterKey(c.dataset.ownedCharacter))).size,document.querySelectorAll('[data-owned-character]').length,'my-build roster identities unique');
 const task = el('[data-my-task]');
 click(task, 'mybuild task');
 await tick(40);

@@ -9,7 +9,7 @@ const TYPES={
 };
 const ALL_TABS=[...Object.keys(TYPES),'builds','mybuilds','tiers','favorites'];
 function tabFromHash(){const value=decodeURIComponent(location.hash.replace(/^#/,'')).trim();return ALL_TABS.includes(value)?value:'characters'}
-let tab=tabFromHash(),all=[],filter='Все',favorites=[],perkSide='all',buildSide='all',buildGoal='all',itemTypeFilter='all',itemRarityFilter='all',itemEventFilter='all';
+let tab=tabFromHash(),all=[],filter='Все',favorites=[],characterSide='survivor',perkSide='all',buildSide='all',buildGoal='all',itemTypeFilter='all',itemRarityFilter='all',itemEventFilter='all';
 window.__dbdCurrentTab=tab;
 try{
  const saved=JSON.parse(localStorage.getItem('dbd-favorites')||'[]');
@@ -118,6 +118,35 @@ function mergeItemCatalog(published, bundled){
  for(let i=0;i<records.length;i++)if(!used.has(i))result.push(records[i]);
  return result;
 }
+// Canonicalize verified aliases; never merge unknown characters by a partial
+// first name or by a shared translated label.
+function characterIdentity(row){
+ const info=typeof window.dbdNameInfo==='function'?window.dbdNameInfo(row,'character'):null;
+ if(info?.en)return 'known:'+(window.dbdNormalizeName||translationKey)(info.en);
+ const value=row.nameEn||row.englishName||row.name_en||row.english_name||row.name||row.displayName||row.title||row.id||row.slug||'';
+ const role=characterRole(row);
+ return value?'raw:'+role+':'+translationKey(value):'';
+}
+function characterRole(row){
+ const hints=[row.role,row.type,row.category,row.faction,row.side,row.source,row.link].filter(Boolean).join(' ').toLowerCase();
+ if(row.isKiller===true||row.is_killer===true||/killer|убийц/.test(hints)||row.power||row.ability)return 'killer';
+ if(row.isSurvivor===true||row.is_survivor===true||/survivor|выживш/.test(hints))return 'survivor';
+ return (typeof window.dbdNameInfo==='function'?window.dbdNameInfo(row,'character')?.role:'')||'unknown';
+}
+function mergeCharacterCatalog(published,bundled){
+ const result=[],indices=new Map();
+ for(const [local,rows] of [[false,published],[true,bundled]])for(const row of (Array.isArray(rows)?rows:[])){
+  const key=characterIdentity(row),index=key?indices.get(key):undefined;
+  if(index===undefined){if(key)indices.set(key,result.length);result.push({...row});continue}
+  const old=result[index],preferred=local?row:old,other=local?old:row;
+  // Retain non-empty details from either record; local names and portrait win.
+  const merged={...other};
+  for(const [field,value] of Object.entries(preferred))if(value!==''&&value!=null)merged[field]=value;
+  if(!merged.description)merged.description=safeText(other.description)||'';
+  result[index]=merged;
+ }
+ return result;
+}
 // Supplement both full and fallback catalogs without dropping unknown records.
 function mergeRosterCatalog(published, bundled, kind){
  const records=Array.isArray(published)?published:[], used=new Set();
@@ -130,9 +159,25 @@ function mergeRosterCatalog(published, bundled, kind){
  });
  records.forEach((row,i)=>{if(!used.has(i))result.push(row)});return result;
 }
+function normalizeFavoriteCharacters(characters){
+ const byIdentity=new Map(characters.map(c=>[characterIdentity(c),c]));
+ const seen=new Set(),result=[];
+ for(const favorite of favorites){
+  if(favorite.sourceTab!=='characters'){result.push(favorite);continue}
+  const identity=characterIdentity(favorite.data);
+  if(identity&&seen.has(identity))continue;
+  if(identity)seen.add(identity);
+  const canonical=byIdentity.get(identity);
+  result.push(canonical?{...favorite,key:favKey('characters',canonical),data:{...favorite.data,...canonical}}:favorite);
+ }
+ favorites=result;updateFav();
+ if(tab==='favorites'&&$('#grid'))render();
+}
 function supplementRoster(catalog){
  const local=window.DBD_ROSTER_DATA||{};
- return {...catalog,characters:mergeRosterCatalog(catalog.characters,local.characters,'character'),perks:mergeRosterCatalog(catalog.perks,local.perks,'perk')};
+ const characters=mergeCharacterCatalog(catalog.characters,local.characters);
+ normalizeFavoriteCharacters(characters);
+ return {...catalog,characters,perks:mergeRosterCatalog(catalog.perks,local.perks,'perk')};
 }
 async function localCatalog(){
  if(!catalogPromise)catalogPromise=(async()=>{
@@ -351,14 +396,16 @@ function render(){
  $('#sectionLabel').textContent=tab==='favorites'?'YOUR COLLECTION':cfg.label;
  const data=currentRecords(),q=norm($('#search').value.trim()),cats=['Все',...new Set(data.filter(usableGear).map(category).filter(Boolean))].slice(0,16);
  if(!cats.includes(filter))filter='Все';
- if(tab==='perks'){
+ if(tab==='characters'){
+  $('#filters').innerHTML=[['survivor','Выжившие'],['killer','Убийцы']].map(([value,label])=>'<button type="button" data-character-side="'+value+'" class="'+(characterSide===value?'active':'')+'" aria-pressed="'+(characterSide===value)+'">'+label+'</button>').join('');
+ }else if(tab==='perks'){
   const sides=[['all','Все перки'],['survivor','Перки выживших'],['killer','Перки убийц']];
   if(data.some(x=>perkRole(x)==='unknown'))sides.push(['unknown','Не определено']);
   $('#filters').innerHTML=sides.map(([value,label])=>'<button type="button" data-perk-side="'+value+'" class="'+(perkSide===value?'active':'')+'" aria-pressed="'+(perkSide===value)+'">'+label+'</button>').join('');
  }else if(tab==='items'){
   $('#filters').innerHTML=itemSelect('type','Тип предмета',itemTypeFilter,[['all','Все типы'],...Object.entries(ITEM_TYPES).filter(([key])=>data.some(x=>itemTypeOf(x)===key))])+itemSelect('rarity','Редкость',itemRarityFilter,[['all','Любая редкость'],...Object.entries(ITEM_RARITIES).filter(([key])=>data.some(x=>itemRarityOf(x)===key))])+itemSelect('event','Событие',itemEventFilter,[['all','Все предметы'],['event','Событийные'],['unknown','Событие не указано']])+'<span class="item-filter-note">Доступность в текущем событии не отслеживается автоматически.</span>';
  }else $('#filters').innerHTML=cats.length>2?cats.map(c=>'<button class="'+(filter===c?'active':'')+'" data-filter="'+esc(c)+'">'+esc(c)+'</button>').join(''):'';
- const shown=data.filter(x=>(tab==='perks'?(perkSide==='all'||perkRole(x)===perkSide):tab==='items'?((itemTypeFilter==='all'||itemTypeOf(x)===itemTypeFilter)&&(itemRarityFilter==='all'||itemRarityOf(x)===itemRarityFilter)&&(itemEventFilter==='all'||itemEventOf(x)===itemEventFilter)):(filter==='Все'||category(x)===filter||norm(category(x)).includes(norm(filter))))&&(!q||norm([name(x),x.nameEn,x.englishName,desc(x),category(x),x.realm].join(' ')).includes(q)));
+ const shown=data.filter(x=>(tab==='characters'?characterRole(x)===characterSide:tab==='perks'?(perkSide==='all'||perkRole(x)===perkSide):tab==='items'?((itemTypeFilter==='all'||itemTypeOf(x)===itemTypeFilter)&&(itemRarityFilter==='all'||itemRarityOf(x)===itemRarityFilter)&&(itemEventFilter==='all'||itemEventOf(x)===itemEventFilter)):(filter==='Все'||category(x)===filter||norm(category(x)).includes(norm(filter))))&&(!q||norm([name(x),x.nameEn,x.englishName,desc(x),category(x),x.realm].join(' ')).includes(q)));
  const missingItemImages=tab==='items'?shown.filter(item=>!image(item)).length:0;
  $('#notice').textContent=shown.length?'Найдено: '+shown.length+(tab==='items'?' • скины и косметика исключены'+(missingItemImages?' • для '+missingItemImages+' предметов иконки пока не подтверждены':''):''):'Ничего не найдено';
  $('#grid').innerHTML=shown.map(x=>{
@@ -367,7 +414,7 @@ function render(){
   const perkLink=sourceTab==='perks'||tab==='perks';
   const itemMeta=sourceTab==='items'?'<div class="item-meta"><span class="item-rarity rarity-'+itemRarityOf(x)+'">'+esc(ITEM_RARITIES[itemRarityOf(x)])+'</span>'+(itemEventOf(x)==='event'?'<span class="item-event">Событие'+(x.event?' · '+esc(x.event):'')+'</span>':'')+'</div><p class="item-availability">'+esc(itemAvailability(x))+'</p>':'';
   const title=perkLink?'<button class="catalog-perk-link" type="button" data-loadout-type="perk" data-loadout-name="'+esc(sharedEnglish(x,'perk')||x.nameEn||x.englishName||x.name_en||x.id||name(x))+'">'+esc(name(x))+'</button>':'<button class="item-name-link" type="button" data-item-detail="'+esc(key)+'">'+esc(name(x))+'</button>';
-  return '<article class="item'+(sourceTab==='characters'?' character-card':'')+'" data-item-detail="'+esc(key)+'" data-source-tab="'+esc(sourceTab)+'"'+(perkLink?' data-perk-role="'+perkRole(x)+'"':'')+' tabindex="0"><button class="art item-art-button" type="button" data-item-detail="'+esc(key)+'" aria-label="Подробнее: '+esc(name(x))+'">'+art+'</button><div class="itembody"><div class="kind">'+esc(category(x)||cfg.title||'DBD')+'</div><h3>'+title+'</h3>'+itemMeta+'<div class="cardbottom"><small>'+esc(x.realm||ownerDisplayName(x.characterName||x.character||x.owner)||x.nameEn||'DEAD BY DAYLIGHT')+'</small><button class="fav '+(saved?'saved':'')+'" data-fav="'+esc(key)+'" aria-pressed="'+(saved?'true':'false')+'" aria-label="'+(saved?'Убрать из избранного':'Добавить в избранное')+'">'+(saved?'♥':'♡')+'</button></div><button class="item-more" type="button" data-item-detail="'+esc(key)+'">Открыть описание и эффект ↗</button></div></article>';
+  return '<article class="item'+(sourceTab==='characters'?' character-card':'')+'" data-item-detail="'+esc(key)+'" data-source-tab="'+esc(sourceTab)+'"'+(perkLink?' data-perk-role="'+perkRole(x)+'"':'')+(sourceTab==='characters'?' data-character-role="'+characterRole(x)+'"':'')+' tabindex="0"><button class="art item-art-button" type="button" data-item-detail="'+esc(key)+'" aria-label="Подробнее: '+esc(name(x))+'">'+art+'</button><div class="itembody"><div class="kind">'+esc(category(x)||cfg.title||'DBD')+'</div><h3>'+title+'</h3>'+itemMeta+'<div class="cardbottom"><small>'+esc(x.realm||ownerDisplayName(x.characterName||x.character||x.owner)||x.nameEn||'DEAD BY DAYLIGHT')+'</small><button class="fav '+(saved?'saved':'')+'" data-fav="'+esc(key)+'" aria-pressed="'+(saved?'true':'false')+'" aria-label="'+(saved?'Убрать из избранного':'Добавить в избранное')+'">'+(saved?'♥':'♡')+'</button></div><button class="item-more" type="button" data-item-detail="'+esc(key)+'">Открыть описание и эффект ↗</button></div></article>';
  }).join('')||'<div class="empty">В этой части Тумана пока пусто.</div>';
  document.querySelectorAll('.item[data-item-detail]').forEach(card=>card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();card.click()}}));
 }
@@ -451,6 +498,8 @@ window.navigateToTab=value=>{switchTab(value);window.scrollTo({top:0,behavior:'s
 // detailed top-down plans, realm grouping, zoom/pan and artist credits.
 function openMapTactics(map){if(typeof window.openMapDetail==='function')window.openMapDetail(window.mapRecordKey?window.mapRecordKey(map):String(map?.mapKey||map?.id||''))}
 function handleGlobalClick(event){
+ const characterSideButton=event.target.closest('[data-character-side]');
+ if(characterSideButton&&tab==='characters'){characterSide=characterSideButton.dataset.characterSide;render();return}
  const perkSideButton=event.target.closest('[data-perk-side]');
  if(perkSideButton&&tab==='perks'){perkSide=perkSideButton.dataset.perkSide;render();return}
  const buildSideButton=event.target.closest('[data-build-side]');
