@@ -52,7 +52,8 @@
   return catalog.perks.filter(p=>{
    const actual=typeof perkRole==='function'?perkRole(p):'unknown';
    if(actual!==role && !(actual==='unknown' && GENERAL[side].some(n=>key(p.nameEn||p.name||p.id)===key(n))))return false;
-   const o=perkOwner(p),allowed=o?(/^(general|общие перки|общий перк|all|all characters)$/i.test(o)||chosen.has(canonicalKey(o))):isGeneral(p);
+   const o=perkOwner(p),knownGeneral=GENERAL[side].some(n=>key(n)===key((typeof window.dbdRecordEnglish==='function'?window.dbdRecordEnglish(p,'perk'):'')||p.nameEn||p.name||p.id));
+   const allowed=knownGeneral||(o?(/^(general|общие перки|общий перк|all|all characters)$/i.test(o)||chosen.has(canonicalKey(o))):isGeneral(p));
    const id=key(p.nameEn||p.name||p.id);if(!allowed||!id||unique.has(id))return false;unique.add(id);return true;
   });
  }
@@ -130,7 +131,7 @@
   grid.innerHTML='<div class="mybuild-main">'+roster+'<div>'+modeControls+(buildMode==='auto'&&allGoals?allBuildHtml:buildHtml)+options+'</div></div>';
  }
  async function init(){loadSaved();try{catalog=await localCatalog();catalog={...catalog,characters:records(catalog.characters),perks:records(catalog.perks),translations:catalog.translations||{}};render()}catch(e){$('#notice').textContent='Не удалось загрузить каталог персонажей и перков. Попробуй обновить данные позже.';$('#grid').innerHTML='<div class="empty">Каталог недоступен.</div>'}}
- document.addEventListener('change',e=>{const input=e.target.closest('[data-owned-character]');if(input&&tab==='mybuilds'){const n=input.dataset.ownedCharacter;owned[side]=input.checked?[...owned[side].filter(x=>canonicalKey(x)!==canonicalKey(n)),n]:owned[side].filter(x=>canonicalKey(x)!==canonicalKey(n));save();render()}});
+ document.addEventListener('change',e=>{const input=e.target.closest('[data-owned-character]');if(input&&tab==='mybuilds'){const n=input.dataset.ownedCharacter,listTop=$('.mybuild-character-list')?.scrollTop||0,scrollX=window.scrollX,scrollY=window.scrollY,hadFocus=document.activeElement===input;owned[side]=input.checked?[...owned[side].filter(x=>canonicalKey(x)!==canonicalKey(n)),n]:owned[side].filter(x=>canonicalKey(x)!==canonicalKey(n));save();render();const list=$('.mybuild-character-list');if(list)list.scrollTop=listTop;if(hadFocus){const next=[...document.querySelectorAll('[data-owned-character]')].find(x=>x.dataset.ownedCharacter===n);next?.focus({preventScroll:true})}if(window.scrollX!==scrollX||window.scrollY!==scrollY)window.scrollTo(scrollX,scrollY)}});
  document.addEventListener('click',e=>{
   const s=e.target.closest('[data-my-side]');if(s&&tab==='mybuilds'){side=s.dataset.mySide;task=TASKS[side][0].id;render();return}
   const generate=e.target.closest('[data-my-generate]');if(generate&&tab==='mybuilds'){buildMode='auto';allGoals=true;render();document.querySelector('.mybuild-goal-group')?.scrollIntoView?.({behavior:'smooth',block:'start'});return}

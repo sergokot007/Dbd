@@ -51,6 +51,7 @@ jobs:
           sleep 1
           node scripts/runtime_test.mjs
           DBD_TEST_FULL=1 node scripts/runtime_test.mjs
+          node scripts/audit_catalog.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
