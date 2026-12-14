@@ -485,10 +485,7 @@ click(el('[data-my-side="killers"]'), 'mybuild killers');
 await tick(40);
 assert.ok(document.querySelector('[data-my-side="killers"].active'), 'mybuild side active');
 assert.equal(new Set([...document.querySelectorAll('[data-owned-character]')].map(c=>window.dbdCharacterKey(c.dataset.ownedCharacter))).size,document.querySelectorAll('[data-owned-character]').length,'my-build roster identities unique');
-const task = el('[data-my-task]');
-click(task, 'mybuild task');
-await tick(40);
-assert.ok(document.querySelector('[data-my-task].active'), 'mybuild task active');
+assert.ok(el('[data-killer-target]'),'killer target selector visible');
 const checkbox = el('[data-owned-character]');
 checkbox.checked = true;
 checkbox.dispatchEvent(new window.Event('change', { bubbles: true }));
@@ -528,7 +525,8 @@ for (const side of ['survivors','killers']) {
   const owner=side==='survivors'?'Meg Thomas':'The Clown';
   const check=el(`[data-owned-character="${owner}"]`);
   if(!check.checked){check.checked=true;check.dispatchEvent(new window.Event('change',{bubbles:true}))}
-  const goals=side==='survivors'?['universal','gens','chase','heal','stealth','rescue']:['universal','slow','chase','info','pressure','endgame'];
+  if(side==='killers'){const target=el('[data-killer-target]');target.value='The Trapper';target.dispatchEvent(new window.Event('change',{bubbles:true}))}
+  const goals=side==='survivors'?['universal','gens','chase','heal','stealth','rescue']:[];
   for(const goal of goals){
     click(el(`[data-my-task="${goal}"]`),`${side} ${goal} goal`);
     assert.equal(el('[data-my-mode="auto"]').getAttribute('aria-pressed'),'true','goal opens automatic mode');
@@ -550,23 +548,37 @@ for (const side of ['survivors','killers']) {
       }
     }
   }
-  assert.ok(document.querySelector('[data-my-task="universal"]'),'universal goal exists for '+side);
+  if(side==='survivors')assert.ok(document.querySelector('[data-my-task="universal"]'),'universal goal exists for survivor');
   for(const other of (side==='survivors'?['Dwight Fairfield','Kate Denson','Mikaela Reid']:['The Trapper','The Artist','The Nemesis'])){
     const input=el(`[data-owned-character="${other}"]`);if(!input.checked){input.checked=true;input.dispatchEvent(new window.Event('change',{bubbles:true}))}
   }
-  click(el('[data-my-task="universal"]'),'universal recommendations');
+  if(side==='survivors')click(el('[data-my-task="universal"]'),'universal recommendations');
   const results=[...document.querySelectorAll('[data-my-result]')];
-  assert.ok(results.length>1,`${side} gets multiple universal options`);
-  assert.ok(results.some(c=>c.querySelectorAll('[data-loadout-name]').length===4),`${side} has complete options`);
+  if(side==='survivors')assert.ok(results.length>1,`${side} gets multiple universal options`);
+  if(side==='survivors')assert.ok(results.some(c=>c.querySelectorAll('[data-loadout-name]').length===4),`${side} has complete options`);
   const signatures=results.map(c=>[...c.querySelectorAll('[data-loadout-name]')].map(x=>window.dbdNormalizeName(x.dataset.loadoutName)).sort().join('|'));
   assert.equal(new Set(signatures).size,signatures.length,'recommendations are distinct');
   const exhaustion=new Set(['Sprint Burst','Lithe','Balanced Landing','Dead Hard','Overcome','Smash Hit','Head On','Dramaturgy','Background Player'].map(window.dbdNormalizeName));
   for(const c of results)assert.ok([...c.querySelectorAll('[data-loadout-name]')].filter(x=>exhaustion.has(window.dbdNormalizeName(x.dataset.loadoutName))).length<=1,'avoid competing exhaustion perks');
 
 }
+// Killer target and owned-perk roster are separate; power-specific lists differ.
+for(const input of [...document.querySelectorAll('[data-owned-character]')]){if(!input.checked){input.checked=true;input.dispatchEvent(new window.Event('change',{bubbles:true}))}}
+function chooseKiller(name){const select=el('[data-killer-target]');select.value=name;select.dispatchEvent(new window.Event('change',{bubbles:true}));return [...document.querySelectorAll('[data-my-result] [data-loadout-name]')].map(x=>x.dataset.loadoutName)}
+const trapperPerks=chooseKiller('The Trapper'),nursePerks=chooseKiller('The Nurse');
+assert.ok(trapperPerks.includes('Agitation'),'Trapper recommendation accounts for his power');
+assert.ok(nursePerks.includes('Lethal Pursuer'),'Nurse recommendation uses aura information');
+assert.ok(!nursePerks.includes('Agitation'),'different killers get different builds');
+assert.equal(window.localStorage.getItem('dbd-killer-target'),'The Nurse','killer target persists');
+await openTab('players');assert.ok(document.querySelector('[data-player-side="killers"].active'),'players killer tab');
+assert.ok(el('.player-card').textContent.includes('Stumpy'),'player and build visible');
+click(el('[data-player-side="survivors"]'),'players survivor side');assert.ok(el('.player-card').textContent.includes('Hens'),'survivor player visible');
+assert.match(el('.player-card').textContent,/2 из 4/,'unverified perks not invented');
+assert.ok(el('.player-card a').href.startsWith('https://www.youtube.com/watch?v='),'video linked');
+await openTab('mybuilds');click(el('[data-my-side="survivors"]'),'grouped survivor recommendations');
 // One button generates grouped recommendations for every objective and keeps copy targets distinct.
 click(el('[data-my-generate]'),'generate builds for all goals');
-assert.ok(document.querySelectorAll('[data-my-goal-group]').length>=6,'all killer tasks shown');
+assert.ok(document.querySelectorAll('[data-my-goal-group]').length>=6,'all survivor tasks shown');
 assert.ok(document.querySelectorAll('[data-my-goal-group] [data-my-result]').length>1,'multiple builds shown');
 for(const group of document.querySelectorAll('[data-my-goal-group]')) for(const copy of group.querySelectorAll('[data-my-copy]')) assert.equal(copy.dataset.myCopyGoal,group.dataset.myGoalGroup,'copy references the correct goal');
 const groupCopy=el('[data-my-goal-group="chase"] [data-my-copy]');
@@ -681,7 +693,7 @@ click(el('[data-favorite-category="other"]'),'empty category');
 assert.ok(document.querySelector('#grid .empty'),'empty category displayed');
 click(el('[data-favorite-category="all"]'),'restore all favorites');
 
-for (const tab of ['characters', 'perks', 'items', 'addons', 'offerings', 'maps', 'builds', 'mybuilds', 'skillcheck', 'tiers', 'favorites']) {
+for (const tab of ['characters', 'perks', 'items', 'addons', 'offerings', 'maps', 'builds', 'mybuilds', 'players', 'skillcheck', 'tiers', 'favorites']) {
   await openTab(tab);
   click(el('#refresh'), `refresh ${tab}`);
   await tick(110);
