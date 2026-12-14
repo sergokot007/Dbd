@@ -132,6 +132,11 @@ function mergeItemCatalog(published, bundled){
 // Canonicalize verified aliases; never merge unknown characters by a partial
 // first name or by a shared translated label.
 function characterIdentity(row){
+ // Full-catalog scraper occasionally appends the chapter title to the link.
+ // These two exact, verified aliases must merge with their canonical records.
+ const brokenChapterAliases={'theonryosadakorising':'The Onryō','elodierakotoabindingofkin':'Élodie'};
+ const raw=translationKey(row.nameEn||row.englishName||row.name||row.displayName||'');
+ if(brokenChapterAliases[raw])return 'known:'+(window.dbdNormalizeName||translationKey)(brokenChapterAliases[raw]);
  const info=typeof window.dbdNameInfo==='function'?window.dbdNameInfo(row,'character'):null;
  if(info?.en)return 'known:'+(window.dbdNormalizeName||translationKey)(info.en);
  const value=row.nameEn||row.englishName||row.name_en||row.english_name||row.name||row.displayName||row.title||row.id||row.slug||'';
