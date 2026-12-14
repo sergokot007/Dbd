@@ -152,8 +152,8 @@
   stage.addEventListener('wheel',event=>{event.preventDefault();setZoom(modal,Number(modal.dataset.zoom||1)+(event.deltaY<0?.15:-.15));},{passive:false});
   applyTransform(modal);
  }
- window.openMapDetail=function(key){
-  const info=findMap(key);if(!info)return;
+ window.openMapDetail=function(key,record){
+  const info=findMap(key)||(record?mapInfo(record):null);if(!info)return;
   const views=viewsFor(info),related=mapRecords().filter(x=>x.realm===info.realm&&x.key!==info.key).slice(0,8);
   const fav=(typeof favKey==='function'?favKey('maps',info.record):('maps:'+info.id));
   const saved=(typeof favorites!=='undefined'&&Array.isArray(favorites))&&favorites.some(f=>f&&f.key===fav);

@@ -629,6 +629,39 @@ assert.ok(el('[data-owned-character="Dwight Fairfield"]').checked && el('[data-o
 click(el('[data-my-side="killers"]'),'check default killer roster');
 assert.ok(el('[data-owned-character="The Trapper"]').checked && el('[data-owned-character="The Wraith"]').checked,'base killers selected on first use');
 
+// Favorites span catalog types, ready builds and personal snapshots, and remain local.
+window.eval('favorites=[];updateFav()');
+for(const section of ['characters','perks','items','addons','offerings','maps']){
+ await openTab(section);const button=el('#grid .fav');click(button,`favorite ${section}`);
+ assert.ok(JSON.parse(window.localStorage.getItem('dbd-favorites')).some(x=>x.sourceTab===section),`${section} saved locally`);
+}
+await openTab('characters');click(el('[data-character-side="killer"]'),'favorite killer side');click(el('#grid .fav'),'favorite killer');
+await openTab('builds');click(el('[data-favorite-build]'),'favorite curated build');
+assert.ok(JSON.parse(window.localStorage.getItem('dbd-favorites')).some(x=>x.sourceTab==='builds'),'curated build saved');
+await openTab('mybuilds');click(el('[data-my-side="survivors"]'),'personal survivor');
+click(el('[data-my-mode="manual"]'),'personal build manual');
+let active=[...document.querySelectorAll('[data-my-perk].active')];
+if(!active.length)click(el('[data-my-perk]:not(:disabled)'),'add perk to personal build');
+click(el('[data-my-favorite]'),'favorite personal build');
+const savedBuilds=JSON.parse(window.localStorage.getItem('dbd-favorites')).filter(x=>x.sourceTab==='builds');
+assert.equal(savedBuilds.length,2,'ready and personal builds saved separately');
+assert.ok(savedBuilds.some(x=>x.key.startsWith('builds:personal:')),'personal snapshot has stable key');
+await openTab('favorites');
+for(const category of ['survivors','killers','perks','items','addons','offerings','maps','builds']){
+ click(el(`[data-favorite-category="${category}"]`),`favorites ${category}`);
+ assert.ok(document.querySelector('#grid .item, #grid .favorite-build-card'),`${category} filter shows matching entries`);
+ if(category!=='builds')assert.ok([...document.querySelectorAll('#grid .item')].every(x=>x.dataset.sourceTab===(['survivors','killers'].includes(category)?'characters':category)),`${category} excludes other types`);
+ if(category==='maps'){click(el('#grid .item'),'open saved map');await waitFor(()=>document.querySelector('#mapDetailModal.open'),'favorite map detail');click(el('#mapDetailModal.open .detail-close'),'close saved map');}
+ if(category==='survivors'||category==='killers')assert.ok([...document.querySelectorAll('#grid .item')].every(x=>x.dataset.characterRole===(category==='survivors'?'survivor':'killer')),'favorite character side filtered');
+}
+assert.equal(document.querySelectorAll('.favorite-build-card').length,2,'both builds shown');
+assert.ok(document.querySelector('.favorite-build-card [data-loadout-name]'),'saved build perks remain navigable');
+click(el('.favorite-build-card .fav'),'remove saved build');
+assert.equal(document.querySelectorAll('.favorite-build-card').length,1,'build removed from favorites');
+click(el('[data-favorite-category="other"]'),'empty category');
+assert.ok(document.querySelector('#grid .empty'),'empty category displayed');
+click(el('[data-favorite-category="all"]'),'restore all favorites');
+
 for (const tab of ['characters', 'perks', 'items', 'addons', 'offerings', 'maps', 'builds', 'mybuilds', 'skillcheck', 'tiers', 'favorites']) {
   await openTab(tab);
   click(el('#refresh'), `refresh ${tab}`);
