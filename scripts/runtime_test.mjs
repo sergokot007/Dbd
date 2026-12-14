@@ -457,6 +457,8 @@ assert.ok(document.querySelector('[data-tier-side="killers"].active'), 'killer t
 assert.equal(new Set([...document.querySelectorAll('.tier-card')].map(c=>window.dbdCharacterKey(c.dataset.tierCharacter))).size,document.querySelectorAll('.tier-card').length,'killer tier identities unique');
 await openTab('mybuilds');
 assert.ok(el('.mybuild-main'), 'personal builder');
+assert.equal(el('.mybuild-main').children.length,2,'roster and builder are sibling sections');
+assert.ok(el('.mybuild-rating-note').textContent.includes('совпадение'), 'rating limitation explained');
 assertRuEn(el('.mybuild-character-name').textContent, 'my-builds roster name');
 click(el('[data-my-side="killers"]'), 'mybuild killers');
 await tick(40);
@@ -481,6 +483,7 @@ assert.ok(choices.length>=4,'killer manual perk pool');
 assert.ok(!choices.some(c=>c.dataset.myPerk==='Sprint Burst'),'survivor perks excluded from killer builder');
 for(let i=0;i<4;i++)click([...document.querySelectorAll('[data-my-perk]:not(:disabled):not(.active)')][0], 'select killer perk');
 assert.equal(document.querySelectorAll('.mybuild-result .mybuild-perk').length,4,'four manual perks selected');
+assert.match(el('.mybuild-rating').textContent,/Оценка: [1-5]\/5/,'manual rating is between one and five');
 assert.ok([...document.querySelectorAll('[data-my-perk]:not(.active)')].every(c=>c.disabled),'fifth perk blocked');
 click(el('[data-my-side="survivors"]'),'manual survivor side');
 assert.equal(document.querySelectorAll('.mybuild-result .mybuild-perk').length,0,'manual selections are independent by side');
@@ -509,6 +512,7 @@ for (const side of ['survivors','killers']) {
     click(el(`[data-my-task="${goal}"]`),`${side} ${goal} goal`);
     assert.equal(el('[data-my-mode="auto"]').getAttribute('aria-pressed'),'true','goal opens automatic mode');
     const resultCards=[...document.querySelectorAll('[data-my-result]')];
+    for(const card of resultCards) assert.match(el('.mybuild-rating',card).textContent,/Оценка: [1-5]\/5/,'recommendations have ratings');
     assert.ok(resultCards.length<=5,'at most five recommendations');
     for(const card of resultCards){
       const perks=[...card.querySelectorAll('[data-loadout-name]')].map(x=>x.dataset.loadoutName);
