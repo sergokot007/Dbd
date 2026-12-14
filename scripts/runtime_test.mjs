@@ -161,6 +161,12 @@ for (const side of ['survivor','killer']) {
 }
 click(el('[data-character-side="survivor"]'),'return to survivors');
 
+assert.ok(window.DBD_ROSTER_DATA.perks.every(p=>p.image&&p.description),'community perk descriptions and images populated');
+assert.ok(window.DBD_ROSTER_DATA.addons.every(p=>p.image),'community addon images populated');
+const mergeProbe=window.eval(`supplementLoadout([{id:'4-coil-spring-kit',nameEn:'4-Coil Spring Kit',description:''},{id:'unknown-unmatched',nameEn:'Unknown Unmatched'}],window.DBD_ROSTER_DATA.addons)`);
+assert.ok(mergeProbe[0].image.includes('4-coil-spring-kit.webp'),'exact addon match gains its own image');
+assert.equal(mergeProbe[1].image,undefined,'unknown addon does not receive a different image');
+
 // Favorites preserve their source section and can be opened from another tab.
 await openTab('characters');
 const firstFav = el('#grid .fav');
@@ -462,6 +468,16 @@ assert.ok(el('.mybuild-main'), 'personal builder');
 assert.equal(el('.mybuild-main').children.length,2,'roster and builder are sibling sections');
 assert.ok(el('.mybuild-rating-note').textContent.includes('совпадение'), 'rating limitation explained');
 assertRuEn(el('.mybuild-character-name').textContent, 'my-builds roster name');
+// With no selected characters, common repair perks still yield an honest partial build.
+click(el('[data-my-task="gens"]'),'repair task with empty roster');
+assert.ok([...document.querySelectorAll('[data-my-result] [data-loadout-name]')].some(x=>window.dbdNormalizeName(x.dataset.loadoutName)===window.dbdNormalizeName('Déjà Vu')),'common Déjà Vu always available for repair');
+assert.ok(document.querySelector('[data-my-result] [data-loadout-name="Resilience"]'),'common Resilience available for repair');
+assert.match(el('[data-my-result]').textContent,/Неполная подборка/,'base-only repair suggestion is labelled incomplete');
+const listBefore=el('.mybuild-character-list');listBefore.scrollTop=380;
+const selection=el('[data-owned-character="Meg Thomas"]');selection.focus();selection.checked=true;selection.dispatchEvent(new window.Event('change',{bubbles:true}));
+assert.equal(el('.mybuild-character-list').scrollTop,380,'selection preserves roster scroll');
+assert.equal(document.activeElement.dataset.ownedCharacter,'Meg Thomas','selection preserves keyboard focus');
+const unselect=el('[data-owned-character="Meg Thomas"]');unselect.checked=false;unselect.dispatchEvent(new window.Event('change',{bubbles:true}));
 click(el('[data-my-side="killers"]'), 'mybuild killers');
 await tick(40);
 assert.ok(document.querySelector('[data-my-side="killers"].active'), 'mybuild side active');

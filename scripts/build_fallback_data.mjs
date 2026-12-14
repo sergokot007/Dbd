@@ -22,13 +22,29 @@ const slug = value => String(value || '').normalize('NFD').replace(/[\u0300-\u03
 const icon = id => `./assets/perks/${id}.webp`;
 const cdn = file => `https://cdn.source.gs/dead-by-daylight/img/${file}`;
 
+// Legacy licensed names and alternate short names kept in the curated builds.
+// Effect summaries are based on Dead by Daylight Wiki; see data/CREDITS.md.
+const perkDescriptions=JSON.parse(fs.readFileSync(path.join(ROOT,'data/description-ru-raw.json'),'utf8'));
+const legacyPerks={
+ 'decisive-strike':'После снятия с крюка можно освободиться из хватки убийцы, успешно пройдя проверку реакции. Заметные действия и завершение генераторов отключают эффект.',
+ 'hex-blood-favor':'Пока проклятый тотем действует, потеря состояния здоровья от базовой атаки временно блокирует стоящие доски рядом с раненым.',
+ 'deadlock':'После завершения генератора временно блокирует и показывает ауру наиболее продвинутого из остальных генераторов.',
+ 'hex-plaything':'Первое повешение выжившего зажигает для него проклятый тотем и вызывает забывчивость до его очищения или благословения.',
+ 'gift-of-pain':'После снятия с особого крюка выживший получает кровотечение; после лечения его лечение и ремонт замедляются до следующего ранения.',
+ 'save-the-best-for-last':'Базовые атаки по другим выжившим накапливают жетоны, сокращающие восстановление после удачных базовых атак; урон одержимости снимает жетоны.',
+ 'play-with-your-food':'Потеряв одержимость в погоне, убийца получает жетон ускорения; атаки расходуют жетоны.',
+ 'dying-light':'Повешения других выживших накапливают штраф к их ремонту, лечению и саботажу, пока одержимость жива; одержимость быстрее лечит и снимает союзников.'
+};
+const shortPerks={'face-the-darkness':'hex-face-the-darkness','haunted-ground':'hex-haunted-ground','crowd-control':'hex-crowd-control'};
+const communityPerks=JSON.parse(fs.readFileSync(path.join(ROOT,'data/perks.json'),'utf8'));
 const perks = Object.entries(perkRu).map(([en, ru]) => {
   const id = slug(en);
   const owner = perkOwners[en] || '';
+  const alias=shortPerks[id],community=alias&&communityPerks.find(p=>p.slug===alias);
   return {
     id, name: ru, nameEn: en, displayName: `${ru} (${en})`,
-    description: `Перк «${ru}». Подробное игровое описание появится после загрузки полного каталога.`,
-    image: icon(id), sourceImage: '', category: owner ? 'Уникальный перк' : 'Общий перк',
+    description: legacyPerks[id]||perkDescriptions[alias]||`Перк «${ru}». Подробное игровое описание появится после загрузки полного каталога.`,
+    image: legacyPerks[id]?`./assets/legacy-perks/${id}.png`:(community?`./assets/community${community.icon}`:icon(id)), sourceImage: '', category: owner ? 'Уникальный перк' : 'Общий перк',
     characterName: owner, character: owner, owner, isGeneral: !owner,
     source: 'https://dbd.source.gs/perks/'
   };
@@ -116,11 +132,17 @@ const items = itemRows.map(row => {
     rarity:itemMetadata[row.slug]?.rarity || '', event:itemMetadata[row.slug]?.event || '',
     source:'https://github.com/flexeykinDev/dbd-perk-randomizer', nameSource:'community'};
 });
+const wikiItemDescriptions={
+ flashlight:'Событийный фонарик, которым можно направить свет и ослепить убийцу. Доступность зависит от события.',
+ medkit:'Событийная аптечка для лечения себя и других выживших. Доступность зависит от события.',
+ toolbox:'Событийный ящик с инструментами для ремонта генераторов и саботажа крюков. Доступность зависит от события.',
+ firecracker:'Одноразовая петарда: вспышка и громкий звук временно ослепляют и оглушают находящихся рядом игроков.'
+};
 for (const row of wikiItems) {
   if (!row.slug || !row.name?.en || !row.name?.ru || !row.source?.startsWith('https://deadbydaylight.wiki.gg/wiki/')) throw new Error(`Invalid wiki item: ${row.slug}`);
   if (row.icon.startsWith('./') && !fs.existsSync(path.join(ROOT,row.icon))) throw new Error(`Missing item icon: ${row.slug}`);
   if (!row.icon.startsWith('./') && !row.icon.startsWith('https://deadbydaylight.wiki.gg/images/')) throw new Error(`Unsafe item icon: ${row.slug}`);
-  items.push({id:row.slug,name:row.name.ru,nameEn:row.name.en,displayName:`${row.name.ru} (${row.name.en})`,description:'',image:row.icon,category:itemCategories[row.itemType],itemType:row.itemType,rarity:row.rarity,event:row.event,source:row.source,sourceUrl:row.source,wikiImage:row.wikiImage,nameSource:'community'});
+  items.push({id:row.slug,name:row.name.ru,nameEn:row.name.en,displayName:`${row.name.ru} (${row.name.en})`,description:wikiItemDescriptions[row.itemType]||'',image:row.icon,category:itemCategories[row.itemType],itemType:row.itemType,rarity:row.rarity,event:row.event,source:row.source,sourceUrl:row.source,wikiImage:row.wikiImage,nameSource:'community'});
 }
 const addon = (id, en, ru, category, file, description) => ({
   id, name: ru, nameEn: en, displayName: `${ru} (${en})`, description,

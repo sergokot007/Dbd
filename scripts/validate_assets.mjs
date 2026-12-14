@@ -116,3 +116,10 @@ assert(read('assets/characters/CREDITS.md').includes('MIT'), 'character portrait
 
 if (process.exitCode) process.exit(process.exitCode);
 console.log(`✓ Validated ${Object.keys(meta).length} maps, ${localPaths.size} bundled map assets, ${characterIcons.length} character portraits, ${manifest.icons.length} icons and the offline shell.`);
+
+// Validate every exact-match artwork referenced by the local community supplement.
+const roster = jsonFrom(read('roster-data.js'), 'DBD_ROSTER_DATA');
+for (const kind of ['perks','addons','offerings']) for (const row of roster[kind] || []) {
+  assert(Boolean(row.image) && exists(row.image), `community ${kind} image for ${row.nameEn || row.id}`);
+}
+assert(exists('assets/community/CREDITS.md') && exists('assets/legacy-perks/CREDITS.md'), 'community and legacy perk credits');

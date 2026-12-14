@@ -21,3 +21,5 @@
   справочник, а не внутриигровой текст.
 
 Исходные игровые данные и изображения также упомянуты в основном `README.md`.
+
+Краткие описания отсутствовавших перков составлены по [DBD Wiki](https://deadbydaylight.wiki.gg/wiki/Perks), включая страницы Will to Live, Hex: Blood Favour, No Holds Barred, Hex: Fortune’s Fool, Scourge Hook: Weeping Wounds, Keep Them Waiting, See How They Run, Cull the Weak, Invocation: Weaving Spiders, Left Behind, Made for This, Troubleshooter, Bamboozle, Monitor & Abuse и Stridor. Перевод и сокращение — справочные, игровые патчи могут менять эффекты. Лицензионные иконки из `DanteASC4/dbd-assets` revision `b4364f68b27ba9eca92d065fa1fa2c310d72fe41`; права на игровые изображения принадлежат правообладателям.

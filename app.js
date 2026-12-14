@@ -166,7 +166,8 @@ function mergeRosterCatalog(published, bundled, kind){
   const index=records.findIndex((row,i)=>!used.has(i)&&key(row)===key(local));
   if(index<0)return {...local};
   used.add(index);const remote=records[index];
-  return {...remote,...local,description:local.description||safeText(remote.description)||'',image:local.image||remote.image||remote.icon||''};
+  const remoteDesc=safeText(remote.description);
+  return {...remote,...local,description:(remoteDesc&&!/подробное игровое описание появится/i.test(remoteDesc)?remoteDesc:local.description)||remoteDesc||'',image:local.image||remote.image||remote.icon||''};
  });
  records.forEach((row,i)=>{if(!used.has(i))result.push(row)});return result;
 }
@@ -184,11 +185,26 @@ function normalizeFavoriteCharacters(characters){
  favorites=result;updateFav();
  if(tab==='favorites'&&$('#grid'))render();
 }
+// Match supplemental artwork only by an unambiguous exact ID or English name.
+// Preserve unmatched catalog entries and never substitute another object's art.
+function supplementLoadout(records,local){
+ const normKey=window.dbdNormalizeName||translationKey,ids=new Map(),names=new Map();
+ const add=(map,key,row)=>{if(!key)return;const arr=map.get(key)||[];arr.push(row);map.set(key,arr)};
+ for(const row of local||[]){add(ids,normKey(row.id),row);add(names,normKey(row.nameEn),row)}
+ return (Array.isArray(records)?records:[]).map(row=>{
+  const en=sharedEnglish(row,'')||row.nameEn||row.englishName||row.name_en||'',byId=ids.get(normKey(row.id||row.slug))||[],byName=names.get(normKey(en))||[];
+  const found=byId.length===1?byId[0]:(byName.length===1?byName[0]:null);
+  if(!found)return row;
+  return {...row,image:found.image||row.image,description:safeText(row.description)||found.description||''};
+ });
+}
 function supplementRoster(catalog){
  const local=window.DBD_ROSTER_DATA||{};
  const characters=mergeCharacterCatalog(catalog.characters,local.characters);
  normalizeFavoriteCharacters(characters);
- return {...catalog,characters,perks:mergeRosterCatalog(catalog.perks,local.perks,'perk')};
+ const baseRepair=(fallbackCatalog().perks||[]).filter(p=>['dejavu','resilience'].includes((window.dbdNormalizeName||translationKey)(p.nameEn||p.name)));
+ const perks=mergeRosterCatalog(mergeRosterCatalog(catalog.perks,baseRepair,'perk'),local.perks,'perk');
+ return {...catalog,characters,perks,addons:supplementLoadout(catalog.addons,local.addons),offerings:supplementLoadout(catalog.offerings,local.offerings)};
 }
 async function localCatalog(){
  if(!catalogPromise)catalogPromise=(async()=>{
