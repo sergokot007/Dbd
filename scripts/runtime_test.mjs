@@ -50,6 +50,7 @@ const dom = await JSDOM.fromURL(BASE, {
   pretendToBeVisual: true,
   virtualConsole,
   beforeParse(window) {
+    window.localStorage.setItem('dbd-owned-characters-v1',JSON.stringify({survivors:[],killers:[]}));
     // Keep the test offline and deterministic: no published full catalog, no live API.
     window.fetch = async url => process.env.DBD_TEST_FULL && String(url).includes('catalog-data.json') ? ({ok:true,json:async()=>({characters:fixtureCharacters})}) : ({ ok: false, status: 404, json: async () => ({}) });
     window.scrollTo = () => {};
@@ -445,6 +446,7 @@ assert.match(el('[data-tier-character="Sienna Shaw"]').textContent, /Не оце
 assert.ok(document.querySelectorAll('.tier-card').length > 10, 'tier cards');
 assert.equal(new Set([...document.querySelectorAll('.tier-card')].map(c=>window.dbdCharacterKey(c.dataset.tierCharacter))).size,document.querySelectorAll('.tier-card').length,'survivor tier identities unique');
 assertRuEn(el('.tier-character-link').textContent, 'tier character name');
+assert.ok([...document.querySelectorAll('.tier-card')].every(c=>c.querySelectorAll('.tier-title small').length===0),'tier title does not repeat English name');
 const tierPerkName = document.querySelector('.tier-perk');
 if (tierPerkName) assertRuEn(tierPerkName.textContent, 'tier perk name');
 const rank = el('[data-tier-rank="A"]');
@@ -543,7 +545,24 @@ for (const side of ['survivors','killers']) {
   for(const c of results)assert.ok([...c.querySelectorAll('[data-loadout-name]')].filter(x=>exhaustion.has(window.dbdNormalizeName(x.dataset.loadoutName))).length<=1,'avoid competing exhaustion perks');
 
 }
+// One button generates grouped recommendations for every objective and keeps copy targets distinct.
+click(el('[data-my-generate]'),'generate builds for all goals');
+assert.ok(document.querySelectorAll('[data-my-goal-group]').length>=6,'all killer tasks shown');
+assert.ok(document.querySelectorAll('[data-my-goal-group] [data-my-result]').length>1,'multiple builds shown');
+for(const group of document.querySelectorAll('[data-my-goal-group]')) for(const copy of group.querySelectorAll('[data-my-copy]')) assert.equal(copy.dataset.myCopyGoal,group.dataset.myGoalGroup,'copy references the correct goal');
+const groupCopy=el('[data-my-goal-group="chase"] [data-my-copy]');
+const expectedCopy=[...groupCopy.closest('[data-my-result]').querySelectorAll('[data-loadout-name]')].map(x=>x.textContent);
+let copied='';Object.defineProperty(window.navigator,'clipboard',{configurable:true,value:{writeText:async value=>{copied=value}}});
+click(groupCopy,'copy grouped build');await tick();
+assert.ok(expectedCopy.every(n=>copied.includes(n)),'copied build matches the selected grouped card');
+for(const perk of document.querySelectorAll('[data-my-goal-group] [data-loadout-name]')){
+ const p=completeRoster.perks.find(x=>window.dbdNormalizeName(x.nameEn||x.name)===window.dbdNormalizeName(perk.dataset.loadoutName));
+ const selected=[...document.querySelectorAll('[data-owned-character]:checked')].map(x=>window.dbdCharacterKey(x.dataset.ownedCharacter));
+ assert.ok(p && (!p.characterName||window.dbdIsGeneralOwner(p.characterName)||selected.includes(window.dbdCharacterKey(p.characterName))),'grouped build uses selected or general perks');
+}
 click(el('[data-my-side="survivors"]'),'survivor recommendations');
+assert.ok(document.querySelectorAll('[data-my-goal-group]').length>=6,'all survivor tasks shown after side switch');
+
 click(el('[data-my-task="chase"]'),'survivor chase');
 assert.ok([...document.querySelectorAll('[data-my-result] [data-loadout-name]')].some(x=>x.dataset.loadoutName==='Sprint Burst'),'selected Meg contributes to auto builds');
 const checkedMeg=el('[data-owned-character="Meg Thomas"]');checkedMeg.checked=false;checkedMeg.dispatchEvent(new window.Event('change',{bubbles:true}));
@@ -603,6 +622,13 @@ popstate({ tab: 'perks', modalDepth: 0 });
 await waitFor(() => window.__dbdCurrentTab === 'perks', 'browser Back to perks');
 
 // Refresh is safe in every section (it used to call load() with an undefined TYPES entry).
+window.localStorage.removeItem('dbd-owned-characters-v1');
+await openTab('characters');await openTab('mybuilds');
+click(el('[data-my-side="survivors"]'),'check default survivor roster');
+assert.ok(el('[data-owned-character="Dwight Fairfield"]').checked && el('[data-owned-character="Meg Thomas"]').checked,'base survivors selected on first use');
+click(el('[data-my-side="killers"]'),'check default killer roster');
+assert.ok(el('[data-owned-character="The Trapper"]').checked && el('[data-owned-character="The Wraith"]').checked,'base killers selected on first use');
+
 for (const tab of ['characters', 'perks', 'items', 'addons', 'offerings', 'maps', 'builds', 'mybuilds', 'skillcheck', 'tiers', 'favorites']) {
   await openTab(tab);
   click(el('#refresh'), `refresh ${tab}`);

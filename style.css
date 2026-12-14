@@ -399,3 +399,8 @@ img.build-perk-icon,.build-perk-icon.picture-fallback{display:block;width:100%;h
 #skill-dial{width:min(72vw,300px);opacity:.16;transition:opacity .12s}#skill-dial.visible{opacity:1}.skill-ring{fill:#0b0b0bcc;stroke:#777;stroke-width:13}.skill-good,.skill-great{fill:none;stroke-width:14;stroke-linecap:butt}.skill-good{stroke:#bdbdbdbb}.skill-great{stroke:#fff}.skill-key-bg{fill:#17171b;stroke:#e6e6e6;stroke-width:2}.skill-key{fill:white;font:700 13px sans-serif}#skill-needle{transform-origin:150px 150px;fill:#df3537}.skill-needle-line{fill:none;stroke:#df3537;stroke-width:2}.skill-result{min-height:25px;font-size:14px}.skill-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0}.skill-controls button:disabled{opacity:.4}.skill-note{max-width:660px;margin:18px auto 0;color:#aaa;line-height:1.6;font-size:11px}
 
 .mybuild-auto-summary{padding:12px 4px 4px}.mybuild-auto-summary h3{font:700 24px 'Barlow Condensed',sans-serif;margin:0}.mybuild-auto-summary p,.mybuild-auto-summary small{font-size:12px;color:#aaa;line-height:1.6}.mybuild-result+.mybuild-result{margin-top:14px}
+
+.mybuild-generate{display:block;width:100%;padding:14px 18px;border:1px solid #dd686e;border-radius:4px;background:#8a303a;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+.mybuild-generate:hover,.mybuild-generate:focus-visible{background:#a43d47}
+.mybuild-generate-hint{font-size:12px;color:#bbb;line-height:1.5;margin:6px 0 16px}
+.mybuild-goal-group{margin:20px 0 28px}.mybuild-goal-group .mybuild-result+.mybuild-result{margin-top:14px}
