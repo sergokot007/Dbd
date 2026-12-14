@@ -7,7 +7,7 @@ const TYPES={
  addons:{title:'Аддоны',label:'ADD-ONS',endpoint:'itemaddons'},
  maps:{title:'Карты',label:'REALM ATLAS',endpoint:'maps'}
 };
-const ALL_TABS=[...Object.keys(TYPES),'builds','mybuilds','skillcheck','tiers','favorites'];
+const ALL_TABS=[...Object.keys(TYPES),'builds','mybuilds','players','skillcheck','tiers','favorites'];
 function tabFromHash(){const value=decodeURIComponent(location.hash.replace(/^#/,'')).trim();return ALL_TABS.includes(value)?value:'characters'}
 let tab=tabFromHash(),all=[],filter='Все',favorites=[],characterSide='survivor',perkSide='all',buildSide='all',buildGoal='all',itemTypeFilter='all',itemRarityFilter='all',itemEventFilter='all',favoriteCategory='all';
 window.__dbdCurrentTab=tab;
@@ -421,6 +421,7 @@ function itemSelect(id,label,value,options){return '<label class="item-filter"><
 function render(){
  if(tab==='maps'&&typeof window.renderMaps==='function'){window.renderMaps();return}
  if(tab==='mybuilds'&&typeof renderMyBuilds==='function'){renderMyBuilds();return}
+ if(tab==='players'&&typeof window.renderPlayers==='function'){window.renderPlayers();return}
  if(tab==='skillcheck'&&typeof window.renderSkillcheck==='function'){window.renderSkillcheck();return}
  if(tab==='builds'){renderBuilds();return}
  if(tab==='tiers'&&typeof renderTierList==='function'){renderTierList();return}
@@ -525,6 +526,7 @@ function switchTab(value,options){
  }
  if(tab==='builds'){loadBuilds();return}
  if(tab==='mybuilds'){if(typeof loadMyBuilds==='function')loadMyBuilds();else render();return}
+ if(tab==='players'){render();return}
  if(tab==='skillcheck'){render();return}
  if(tab==='tiers'){if(typeof loadTierList==='function')loadTierList();else render();return}
  if(tab==='favorites'){render();return}
@@ -611,7 +613,7 @@ $('#refresh').addEventListener('click',()=>{
  if(tab==='tiers'&&typeof loadTierList==='function')loadTierList(true);
  else if(tab==='builds')loadBuilds();
  else if(tab==='mybuilds'&&typeof loadMyBuilds==='function')loadMyBuilds();
- else if(tab==='skillcheck')render();
+ else if(tab==='players'||tab==='skillcheck')render();
  else if(tab==='maps')render();
  else if(tab==='favorites')render();
  else load();
