@@ -9,7 +9,7 @@ const TYPES={
 };
 const ALL_TABS=[...Object.keys(TYPES),'builds','mybuilds','skillcheck','tiers','favorites'];
 function tabFromHash(){const value=decodeURIComponent(location.hash.replace(/^#/,'')).trim();return ALL_TABS.includes(value)?value:'characters'}
-let tab=tabFromHash(),all=[],filter='Все',favorites=[],characterSide='survivor',perkSide='all',buildSide='all',buildGoal='all',itemTypeFilter='all',itemRarityFilter='all',itemEventFilter='all';
+let tab=tabFromHash(),all=[],filter='Все',favorites=[],characterSide='survivor',perkSide='all',buildSide='all',buildGoal='all',itemTypeFilter='all',itemRarityFilter='all',itemEventFilter='all',favoriteCategory='all';
 window.__dbdCurrentTab=tab;
 try{
  const saved=JSON.parse(localStorage.getItem('dbd-favorites')||'[]');
@@ -64,6 +64,17 @@ function id(item){return String(item.id||item._id||item.name||name(item))}
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function favKey(sourceTab,item){return String(sourceTab||'catalog')+':'+id(item)}
 function cleanFavoriteData(item){if(!item||typeof item!=='object')return item;const copy={...item};delete copy.__favKey;delete copy.__sourceTab;return copy}
+const FAVORITE_CATEGORIES=[['all','Все'],['survivors','Выжившие'],['killers','Убийцы'],['builds','Билды'],['perks','Перки'],['items','Предметы'],['addons','Аддоны'],['offerings','Подношения'],['maps','Карты'],['other','Другое']];
+function favoriteType(item){const source=item.__sourceTab||item.sourceTab||'catalog';if(source==='characters'){const role=characterRole(item);return role==='survivor'?'survivors':role==='killer'?'killers':'other'}return ['builds','perks','items','addons','offerings','maps'].includes(source)?source:'other'}
+function toggleFavoriteBuild(build){
+ if(!build||!Array.isArray(build.perks)||!build.perks.length)return false;
+ const key=build.favoriteKey||('builds:'+String(build.id||''));
+ const index=favorites.findIndex(entry=>entry.key===key);
+ if(index>=0)favorites.splice(index,1);else favorites.push({key,sourceTab:'builds',data:{id:key,title:build.title||'Свой билд',side:build.side,perks:build.perks.slice(),description:build.description||'',rating:build.rating||null}});
+ updateFav();return index<0;
+}
+window.toggleFavoriteBuild=toggleFavoriteBuild;
+window.isFavoriteKey=key=>favorites.some(entry=>entry.key===key);
 function favoriteRecords(){return favorites.filter(entry=>entry&&entry.data).map(entry=>({...entry.data,__favKey:entry.key,__sourceTab:entry.sourceTab||'catalog'}))}
 function currentRecords(){return tab==='favorites'?favoriteRecords():all}
 function recordKey(item){return item?.__favKey||favKey(item?.__sourceTab||tab,item)}
@@ -363,7 +374,8 @@ function renderBuilds() {
    const icon=artTag(src,{className:'build-perk-icon',alt:'',fallback:'./assets/ui/asset-fallback.webp',label:'✦'});
    return '<div class="build-perk"><div class="build-perk-icon">'+icon+'</div><div class="build-perk-info"><b><button type="button" class="build-perk-link" data-loadout-type="perk" data-loadout-name="'+esc(p?(p.nameEn||p.englishName||p.name_en||p.english_name||p.id||wanted):wanted)+'">'+esc(perkTitle)+'</button></b><small>'+esc(ownerLabel)+'</small></div>'+(p&&buildPerkIsPaid(p)?'<span class="auric-cell" title="Платный персонаж / лицензированный контент">◈</span>':'')+'</div>';
   }).join('');
-  return heading+'<article class="build-card" data-build-goal-card="'+esc(groupKey)+'" data-build-role="'+b.side+'"><div class="build-head"><span class="build-tag">'+esc(b.tag)+'</span><h3>'+esc(b.title)+'</h3>'+buildRating(b.rating)+'<p>'+esc(b.desc)+'</p></div><div class="build-perks">'+perks+'</div><div class="build-foot"><span>4 ПЕРКА • '+(b.side==='killer'?'УБИЙЦА':'ВЫЖИВШИЙ')+'</span><button class="build-copy" data-copy-build="'+b.id+'">Скопировать названия</button></div></article>';
+  const fav='builds:'+b.id,saved=favorites.some(f=>f.key===fav);
+  return heading+'<article class="build-card" data-build-goal-card="'+esc(groupKey)+'" data-build-role="'+b.side+'"><div class="build-head"><span class="build-tag">'+esc(b.tag)+'</span><h3>'+esc(b.title)+'</h3>'+buildRating(b.rating)+'<p>'+esc(b.desc)+'</p></div><div class="build-perks">'+perks+'</div><div class="build-foot"><span>4 ПЕРКА • '+(b.side==='killer'?'УБИЙЦА':'ВЫЖИВШИЙ')+'</span><button class="build-copy" data-copy-build="'+b.id+'">Скопировать названия</button><button type="button" class="fav '+(saved?'saved':'')+'" data-favorite-build="'+esc(b.id)+'" aria-pressed="'+saved+'" aria-label="'+(saved?'Убрать из избранного':'Добавить в избранное')+'">'+(saved?'♥':'♡')+'</button></div></article>';
  }).join('') || '<div class="empty">По этому запросу сборок не найдено.</div>';
 }
 const ITEM_TYPES={toolbox:'Ящики с инструментами',medkit:'Аптечки',map:'Карты',key:'Ключи',flashlight:'Фонарики','fog-vial':'Флаконы с туманом',firecracker:'Петарды',unknown:'Другие / неизвестно'};
@@ -397,7 +409,9 @@ function render(){
  $('#sectionLabel').textContent=tab==='favorites'?'YOUR COLLECTION':cfg.label;
  const data=currentRecords(),q=norm($('#search').value.trim()),cats=['Все',...new Set(data.filter(usableGear).map(category).filter(Boolean))].slice(0,16);
  if(!cats.includes(filter))filter='Все';
- if(tab==='characters'){
+ if(tab==='favorites'){
+  $('#filters').innerHTML=FAVORITE_CATEGORIES.map(([value,label])=>'<button type="button" data-favorite-category="'+value+'" class="'+(favoriteCategory===value?'active':'')+'" aria-pressed="'+(favoriteCategory===value)+'">'+label+'</button>').join('')+'<span class="builds-hint">Избранное сохраняется только в этом браузере.</span>';
+ }else if(tab==='characters'){
   $('#filters').innerHTML=[['survivor','Выжившие'],['killer','Убийцы']].map(([value,label])=>'<button type="button" data-character-side="'+value+'" class="'+(characterSide===value?'active':'')+'" aria-pressed="'+(characterSide===value)+'">'+label+'</button>').join('');
  }else if(tab==='perks'){
   const sides=[['all','Все перки'],['survivor','Перки выживших'],['killer','Перки убийц']];
@@ -406,10 +420,11 @@ function render(){
  }else if(tab==='items'){
   $('#filters').innerHTML=itemSelect('type','Тип предмета',itemTypeFilter,[['all','Все типы'],...Object.entries(ITEM_TYPES).filter(([key])=>data.some(x=>itemTypeOf(x)===key))])+itemSelect('rarity','Редкость',itemRarityFilter,[['all','Любая редкость'],...Object.entries(ITEM_RARITIES).filter(([key])=>data.some(x=>itemRarityOf(x)===key))])+itemSelect('event','Событие',itemEventFilter,[['all','Все предметы'],['event','Событийные'],['unknown','Событие не указано']])+'<span class="item-filter-note">Доступность в текущем событии не отслеживается автоматически.</span>';
  }else $('#filters').innerHTML=cats.length>2?cats.map(c=>'<button class="'+(filter===c?'active':'')+'" data-filter="'+esc(c)+'">'+esc(c)+'</button>').join(''):'';
- const shown=data.filter(x=>(tab==='characters'?characterRole(x)===characterSide:tab==='perks'?(perkSide==='all'||perkRole(x)===perkSide):tab==='items'?((itemTypeFilter==='all'||itemTypeOf(x)===itemTypeFilter)&&(itemRarityFilter==='all'||itemRarityOf(x)===itemRarityFilter)&&(itemEventFilter==='all'||itemEventOf(x)===itemEventFilter)):(filter==='Все'||category(x)===filter||norm(category(x)).includes(norm(filter))))&&(!q||norm([name(x),x.nameEn,x.englishName,desc(x),category(x),x.realm].join(' ')).includes(q)));
+ const shown=data.filter(x=>(tab==='characters'?characterRole(x)===characterSide:tab==='perks'?(perkSide==='all'||perkRole(x)===perkSide):tab==='favorites'?(favoriteCategory==='all'||favoriteType(x)===favoriteCategory):tab==='items'?((itemTypeFilter==='all'||itemTypeOf(x)===itemTypeFilter)&&(itemRarityFilter==='all'||itemRarityOf(x)===itemRarityFilter)&&(itemEventFilter==='all'||itemEventOf(x)===itemEventFilter)):(filter==='Все'||category(x)===filter||norm(category(x)).includes(norm(filter))))&&(!q||norm([name(x),x.title,x.nameEn,x.englishName,desc(x),category(x),x.realm,...(Array.isArray(x.perks)?x.perks:[])].join(' ')).includes(q)));
  const missingItemImages=tab==='items'?shown.filter(item=>!image(item)).length:0;
  $('#notice').textContent=shown.length?'Найдено: '+shown.length+(tab==='items'?' • скины и косметика исключены'+(missingItemImages?' • для '+missingItemImages+' предметов иконки пока не подтверждены':''):''):'Ничего не найдено';
  $('#grid').innerHTML=shown.map(x=>{
+  if(tab==='favorites'&&x.__sourceTab==='builds'){const k=recordKey(x);return '<article class="favorite-build-card"><h3>'+esc(x.title||'Свой билд')+'</h3><p>'+(x.side==='killer'?'Убийца':'Выживший')+(x.rating?' · Оценка: '+esc(x.rating)+'/5':'')+'</p><div class="favorite-build-perks">'+(x.perks||[]).map(p=>'<button type="button" class="build-perk-link" data-loadout-type="perk" data-loadout-name="'+esc(p)+'">'+esc(sharedName(p,'perk')||p)+'</button>').join('')+'</div><div class="favorite-build-actions"><button type="button" data-copy-favorite-build="'+esc(k)+'">Скопировать</button><button type="button" class="fav saved" data-fav="'+esc(k)+'" aria-label="Убрать из избранного">♥</button></div></article>'}
   const key=recordKey(x),src=image(x),saved=favorites.some(f=>f&&f.key===key),sourceTab=x.__sourceTab||tab;
   const art=artTag(src,{className:'item-art-img',alt:'',fallback:fallbackArt(sourceTab),label:sourceTab==='characters'?'◈':'✣'});
   const perkLink=sourceTab==='perks'||tab==='perks';
@@ -458,7 +473,7 @@ function openItemDetail(item){openModal('itemDetailModal',detailMarkup(item))}
 function openDetail(item){
  if(!item)return;
  const sourceTab=item.__sourceTab||tab;
- if(sourceTab==='maps'&&typeof window.openMapDetail==='function'){window.openMapDetail(window.mapRecordKey?window.mapRecordKey(item):String(item.mapKey||item.id||''));return}
+ if(sourceTab==='maps'&&typeof window.openMapDetail==='function'){window.openMapDetail(window.mapRecordKey?window.mapRecordKey(item):String(item.mapKey||item.id||''),item);return}
  if(sourceTab==='characters'&&typeof showDbdCharacter==='function'){showDbdCharacter(item);return}
  if(sourceTab==='perks'&&typeof window.__dbdOpenPerkDetail==='function'){window.__dbdOpenPerkDetail(sharedEnglish(item,'perk')||item.nameEn||item.englishName||item.name_en||item.id||name(item));return}
  openItemDetail(item);
@@ -501,6 +516,12 @@ window.navigateToTab=value=>{switchTab(value);window.scrollTo({top:0,behavior:'s
 // detailed top-down plans, realm grouping, zoom/pan and artist credits.
 function openMapTactics(map){if(typeof window.openMapDetail==='function')window.openMapDetail(window.mapRecordKey?window.mapRecordKey(map):String(map?.mapKey||map?.id||''))}
 function handleGlobalClick(event){
+ const favoriteCategoryButton=event.target.closest('[data-favorite-category]');
+ if(favoriteCategoryButton&&tab==='favorites'){favoriteCategory=favoriteCategoryButton.dataset.favoriteCategory;render();return}
+ const buildFavorite=event.target.closest('[data-favorite-build]');
+ if(buildFavorite){const b=UNIVERSAL_BUILDS.find(x=>String(x.id)===buildFavorite.dataset.favoriteBuild);if(b){toggleFavoriteBuild(b);render()}return}
+ const copyFavorite=event.target.closest('[data-copy-favorite-build]');
+ if(copyFavorite){const build=favorites.find(x=>x.key===copyFavorite.dataset.copyFavoriteBuild)?.data;if(build&&navigator.clipboard?.writeText)navigator.clipboard.writeText(build.title+'\n'+build.perks.join('\n')).then(()=>copyFavorite.textContent='Скопировано ✓').catch(()=>copyFavorite.textContent='Не удалось скопировать');else copyFavorite.textContent='Буфер обмена недоступен';return}
  const characterSideButton=event.target.closest('[data-character-side]');
  if(characterSideButton&&tab==='characters'){characterSide=characterSideButton.dataset.characterSide;render();return}
  const perkSideButton=event.target.closest('[data-perk-side]');

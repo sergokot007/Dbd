@@ -404,3 +404,5 @@ img.build-perk-icon,.build-perk-icon.picture-fallback{display:block;width:100%;h
 .mybuild-generate:hover,.mybuild-generate:focus-visible{background:#a43d47}
 .mybuild-generate-hint{font-size:12px;color:#bbb;line-height:1.5;margin:6px 0 16px}
 .mybuild-goal-group{margin:20px 0 28px}.mybuild-goal-group .mybuild-result+.mybuild-result{margin-top:14px}
+
+.favorite-build-card{background:linear-gradient(145deg,#24232b,#17171d);border:1px solid #39343b;border-radius:6px;padding:16px;min-width:0}.favorite-build-card h3{margin:0;font:700 24px 'Barlow Condensed',sans-serif}.favorite-build-card p{font-size:12px;color:#aaa}.favorite-build-perks{display:grid;gap:8px;margin:14px 0}.favorite-build-perks button{text-align:left}.favorite-build-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}.favorite-build-actions>button:not(.fav){border:1px solid #614047;background:#231e24;color:#eee;padding:9px 12px;border-radius:3px}.mybuild-result-top>button.fav{font-size:22px;padding:4px 10px}
