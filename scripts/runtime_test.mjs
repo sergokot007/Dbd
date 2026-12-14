@@ -167,6 +167,9 @@ const mergeProbe=window.eval(`supplementLoadout([{id:'4-coil-spring-kit',nameEn:
 assert.ok(mergeProbe[0].image.includes('4-coil-spring-kit.webp'),'exact addon match gains its own image');
 assert.equal(mergeProbe[1].image,undefined,'unknown addon does not receive a different image');
 
+const aliasProbe=window.eval(`mergeCharacterCatalog([{name:'The Onryō Sadako Rising',role:'killer'},{name:'Élodie Rakoto A Binding of Kin',role:'survivor'}],window.DBD_ROSTER_DATA.characters)`);
+assert.equal(aliasProbe.length,window.DBD_ROSTER_DATA.characters.length,'scraped character and chapter labels merge with canonical identities');
+
 // Favorites preserve their source section and can be opened from another tab.
 await openTab('characters');
 const firstFav = el('#grid .fav');
