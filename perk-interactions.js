@@ -118,7 +118,8 @@ function ownerMini(el){
  const ch=findCharacter(owner),src=fieldImage(ch),ownerText=ownerDisplay(owner),chip=document.createElement("span");
  chip.className="perk-owner-mini";chip.dataset.perkOwnerOpen=owner;chip.setAttribute("role","button");chip.setAttribute("tabindex","0");
  chip.setAttribute("aria-label","Открыть досье: "+ownerText);
- chip.innerHTML=picture(src,{className:'perk-owner-mini-art',alt:'',fallback:'./assets/ui/asset-fallback.webp',label:'✣'})+'<span>'+esc(ownerText)+'</span>';
+ const inBuild=!!el.closest('.build-card,.mybuild-main,.favorite-build-card,.player-card');
+ chip.innerHTML=picture(src,{className:'perk-owner-mini-art',alt:'',fallback:'./assets/ui/asset-fallback.webp',label:'✣'})+(inBuild?'':'<span>'+esc(ownerText)+'</span>');
  const host=el.closest(".build-perk-info")||el.closest(".character-perk-card");
  if(host)host.appendChild(chip);else el.insertAdjacentElement("afterend",chip);
  el.dataset.perkOwnerReady="1";
